@@ -1,21 +1,26 @@
 # APA - Accessible Personal Assistant
 
-An Android accessibility app that lets **blind, partially-sighted and elderly Greek-speaking users** operate their tablet by voice. Instead of the many small, precise taps a tablet normally demands, the user presses the power button twice and speaks. Everything is audio-first, with spoken Greek prompts throughout.
+An Android accessibility app that lets **blind, partially-sighted and elderly Greek-speaking users** operate their tablet by voice. APA is a **UX replacement for touch**: instead of the many small, precise taps a tablet normally demands (find the contact, press the call button, open the TV app, pick a station), the user presses the power button twice and speaks. Everything is audio-first, with spoken Greek prompts throughout.
+
+Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, which **sends the recorded audio to Google**. APA includes no speech model of its own and downloads none. When there is no network it asks the recognizer to work offline, which depends on what the device has installed; on the test emulator voice commands did not work without a network.
 
 > **Status: version 1.0, tried on an Android 14 emulator only.** It has not been tested on a physical tablet. Do not rely on it for emergencies without testing it on your own device first.
 
-Speech recognition uses the device's built-in recognizer (**Google**, `el-GR`), which **sends the recorded audio to Google**.
-
 ## Features
 
-- **Voice Calling** - calls a contact by name, with fuzzy Greek contact matching, and asks which one when several match
-- **Incoming Calls** - announces the caller and answers or rejects by voice
-- **Family Help Call** - a short countdown, then calls a helper you configured
-- **Read Missed Calls, SMS and Notifications** - announced aloud
-- **TV** - opens a TV app and plays a station from its favourites by name
-- **Assistant** - opens Gemini Live
-- **Remote Help** - opens AnyDesk, reads the connection number aloud and accepts the connection by voice
-- **Audio-First UX** - Greek TTS announcements, and «Ακούω» every time the microphone opens
+- **Greek Voice Control** - fixed, predictable commands that must match exactly (calls and `σταμάτα` are recognized by their first word), so free speech is not guessed into other actions
+- **«Ακούω» Before Listening** - APA says it every time the microphone opens, and the microphone opens only after the word, so APA does not hear itself
+- **Fuzzy Contact Matching** - copes with distorted transcriptions of names through phonetic normalization and weighted scoring
+- **Voice Calling** - always asks for a «ναι» before dialling, offers up to three choices when names are close, and says so if the call never starts
+- **Incoming Calls** - announces who is calling and answers or rejects by voice
+- **Family Help Call** - a spoken countdown, then a call to one of two helpers; when that call ends, APA offers the next helper
+- **Read SMS** - new messages are read aloud; long numbers and codes digit by digit, links replaced by the word «σύνδεσμος»
+- **Read Missed Calls and Notifications** - the last 5 of each, on request
+- **TV** - opens the TV app and plays a station from its favourites by name
+- **Assistant** - opens Gemini and starts Gemini Live
+- **Pause, Resume and Stop** - for TV and video, with `σταμάτα` always leading back to the home screen
+- **Remote Help** - opens AnyDesk, reads the connection number aloud and accepts the helper's connection by voice
+- **Self Check** - every 15 minutes APA checks itself and warns aloud if it is switched off or a permission is missing (a force-stopped app cannot)
 
 ## Voice Commands
 
@@ -23,42 +28,107 @@ Press power twice, wait for «Ακούω», then say:
 
 | Say (Greek) | Action |
 |---|---|
-| `κάλεσε [όνομα]` / `τηλεφώνησε [όνομα]`, then `ναι` | Call the matching contact |
-| `ναι` / `όχι` | Answer or reject an incoming call |
+| `κάλεσε [όνομα]` / `τηλεφώνησε [όνομα]` | Find the contact and ask before calling |
+| `ναι` (`εντάξει`) / `όχι` (`άκυρο`) | Answer APA's questions, or answer or reject an incoming call |
+| `ένα` / `δύο` / `τρία` | Choose between close contact matches |
 | `βοήθεια` / `θέλω βοήθεια` / `χρειάζομαι βοήθεια` | Call a family helper after a countdown |
 | `άνοιξε αναπάντητες` | Read out recent missed calls |
-| `άνοιξε ειδοποιήσεις` | Read out up to 5 notifications |
+| `άνοιξε ειδοποιήσεις` | Read out recent notifications |
 | `τι ώρα είναι` | Say the time |
 | `άνοιξε βοηθό` | Start Gemini Live |
 | `άνοιξε τηλεόραση`, then a station name | Play a favourite station |
 | `παύση` / `συνέχισε` | Pause or continue TV or video |
-| `άνοιξε απομακρυσμένη βοήθεια`, then `επανάληψη` or `σύνδεση` | Remote help with AnyDesk |
-| `σταμάτα` | Stop what is playing and go to the home screen |
+| `άνοιξε απομακρυσμένη βοήθεια` | Start remote help and hear the connection number |
+| `επανάληψη` / `σύνδεση` | During remote help: repeat the number, or accept the connection |
+| `σταμάτα` (anything may follow) | Stop what is playing and go to the home screen |
+
+Anything that opens something starts with `άνοιξε`.
+
+## How It Works
+
+1. The user presses the power button twice, so the screen turns on (the accessibility button works too). A call or an SMS lighting the screen does not start APA
+2. APA pauses whatever is playing and says **«Ακούω»**
+3. APA listens for about **8 seconds**
+4. User says e.g. **«κάλεσε Γιώργο»**
+5. Google's recognizer transcribes it
+6. The fuzzy matcher finds the contact, or APA asks the user to choose between close matches
+7. APA asks **«Να καλέσω: …; Πείτε ναι ή όχι.»** and places the call only after «ναι»
+
+If APA hears nothing, or something it does not understand, it asks once more and then cancels.
+
+**The help call is different**, because it must work without a conversation: APA announces whom it will call, gives **3 seconds** to say `σταμάτα` or `όχι`, and then dials. Silence means dial. If another call is ringing at that moment, APA answers it so the user can be heard.
+
+**Remote help:** APA reads the AnyDesk number, then waits for `επανάληψη` or `σύνδεση`, so the user can talk with the helper in the meantime. After `σύνδεση` it waits up to **30 seconds** for the request and presses through AnyDesk's and Android's confirmation windows.
 
 ## Requirements
 
 - **Android 14 (API 34) or newer** - this is the app's `minSdk`
+- A device that can place calls and receive SMS, for the phone features
 - Google speech recognition and Greek text to speech
 - A network connection for recognition
-- Optional, for the matching commands: Gemini, the `gr.greektv.app` TV app, AnyDesk with its AD1 control plugin
+- No model download and no extra storage
+- Optional, for the matching commands:
+  - **Gemini** app
+  - **`gr.greektv.app`** TV app, with stations saved in its favourites
+  - **AnyDesk** with its **AD1** control plugin
+- Tested on: Android 14 emulator (1280x800). **No physical device yet**
 
-Screen buttons of other apps are found by their Greek labels or ids, so a different device language or an app update can break those commands.
+The buttons of other apps are found by their Greek labels or ids, so a different device language or an app update can break those commands.
 
 ## Installation
 
 ### Building the APK
 
-```bash
-./gradlew test assembleRelease
-```
+1. Clone the repository
+2. Install JDK 21 and the Android SDK, and set `sdk.dir` in `local.properties`
+3. Build from the command line:
+   ```bash
+   ./gradlew test assembleRelease
+   ```
+   The APK will be in `app/build/outputs/apk/release/`.
 
-You need JDK 21 and the Android SDK (`sdk.dir` in `local.properties`). The APK will be in `app/build/outputs/apk/release/`. It is signed with your local Android debug key, which is fine for installing on your own device and not for distribution.
+The release build is signed with your computer's Android debug key. That is fine for installing on your own device, not for distribution. Keep that key (`~/.android/debug.keystore`): without it an update means uninstalling APA and setting it up again.
+
+### Install on Device
+
+1. Transfer the APK to the device
+2. Open the APK file
+3. Tap "Install" (you may need to allow "Unknown sources")
 
 ### Permissions & Master Settings
 
-1. **Accessibility Service:** Settings → Accessibility → APA → ON (you may need "Allow restricted settings" first). APA declares itself an accessibility tool.
-2. Open APA and grant the permissions it lists (microphone, contacts, phone calls, call log, SMS), and set the family helper numbers.
-3. **Notification access** → APA → ON, only for `άνοιξε ειδοποιήσεις`.
+**⚠️ Enable these master settings first:**
+
+1. **Accessibility Service:** Settings → Accessibility → APA → ON. This is what runs APA, hears the power button wake, and presses buttons in other apps. APA declares itself an accessibility tool. For a sideloaded app you may first need "Allow restricted settings" (App info → ⋮)
+2. **Notification access:** Settings → Notification access → APA → ON. Only needed for `άνοιξε ειδοποιήσεις`
+
+**Then grant these permissions** (APA's own screen has a button that asks for all of them):
+- ✅ Microphone
+- ✅ Contacts
+- ✅ Phone calls
+- ✅ Answer calls
+- ✅ Phone state
+- ✅ Call log (without it every caller is unknown)
+- ✅ Receive SMS
+
+### Remote Help
+
+Install AnyDesk and its AD1 plugin, then follow AnyDesk's own setup list: switch the plugin on under Accessibility, allow display over other apps, and exempt both from battery optimization.
+
+## Settings
+
+All settings are meant for the **caregiver** doing the setup, not the person who uses APA day to day. They are on APA's single screen, and every label is Greek.
+
+| Item | What it does |
+|---|---|
+| Status list | Says whether the assistant is running and which permissions are missing |
+| `Δώστε όλες τις άδειες` | Asks for every permission APA needs |
+| `Ρυθμίσεις εφαρμογής` | Opens the app's system page, for a permission that is refused |
+| `Ρυθμίσεις προσβασιμότητας` | Opens Accessibility settings to switch APA on |
+| `Επιλογή επαφής βοήθειας 1 / 2` | Picks the family helpers from the contacts. Help calls them in this order |
+| `Αφαίρεση επαφής βοήθειας 1 / 2` | Removes a helper |
+
+**Set at least one helper**, otherwise the help call has nobody to ring.
 
 ## Privacy and Safety
 
@@ -68,19 +138,24 @@ Please read this before installing for someone else.
 - APA can read the screen of other apps and press their buttons.
 - **Remote help accepts whoever sends the request** once `σύνδεση` is said, including AnyDesk's scam warning. There is no caller check. Anyone connected can see and control the device.
 - `σταμάτα` does not end a remote session; end it from the other side.
-- Recognized speech, messages and notifications can appear in the device log (Logcat).
+- APA cannot be woken during a phone call.
+- Recognized speech, contact names, messages and notifications can appear in the device log (Logcat).
 
 ## Technical Details
 
-- **Language:** Kotlin, no runtime dependencies
-- **Core logic:** a plain Kotlin dialog state machine (`core/`) with unit tests
-- **Speech:** Android `SpeechRecognizer` (`el-GR`) and `TextToSpeech`
+- **Module:** `:app`, Kotlin only, no native code and no runtime dependencies
+- **Service:** an Android `AccessibilityService` that wakes on screen-on, speaks, listens and acts
+- **Core Logic:** a plain Kotlin dialog state machine (`core/`) that turns events into effects, covered by unit tests
+- **Speech Recognition:** Android `SpeechRecognizer` (`el-GR`)
+- **Speech Output:** Android `TextToSpeech`, with a watchdog that restarts a stuck engine and an error tone when nothing can be spoken
 - **Contact Matching:** `SuperFuzzyContactMatcher` from AVA - phonetic normalization, token merging, Levenshtein + substring scoring with ambiguity detection
-- **Debug builds** accept typed phrases over `adb` for testing; release builds do not
+- **Calls:** announced from Android's real call state; a dialled call is watched, so a call that never starts is reported
+- **Notifications:** a `NotificationListenerService`, read only when asked
+- **Testing:** debug builds accept typed phrases over `adb`; release builds do not
 
 ## Acknowledgements
 
-Greek contact matching (`app/src/main/java/gr/apa/assistant/ava/`) comes from [AVA - Aggelos Voice Assistant](https://github.com/t4paN/AVA) by t4paN, MIT licence, kept in that folder. Parts of this README follow the wording of AVA's README.
+Greek contact matching (`app/src/main/java/gr/apa/assistant/ava/`) comes from [AVA - Aggelos Voice Assistant](https://github.com/t4paN/AVA) by t4paN, MIT licence, kept in that folder. This README follows the structure and parts of the wording of AVA's README.
 
 ## License
 
