@@ -70,10 +70,11 @@ If APA hears nothing, or something it does not understand, it asks once more and
 - A network connection for recognition
 - No model download and no extra storage
 - Optional, for the matching commands:
-  - **Gemini** app
-  - **`gr.greektv.app`** TV app, with stations saved in its favourites
-  - **AnyDesk** with its **AD1** control plugin
-- Tested on: Android 14 emulator (1280x800) **with the system language set to Greek**. Other system languages are untested. **No physical device yet**
+  - **[Gemini app](https://play.google.com/store/search?q=gemini&c=apps)** , from Google
+  - **[GreekTV app](https://play.google.com/store/apps/details?id=gr.greektv.app)** , with stations saved in its favourites
+  - **[AnyDesk app](https://play.google.com/store/search?q=anydesk&c=apps)** , with its **AD1** control plugin
+- Tested on: Android 14 emulator (1280x800) **with the system language set to Greek**.
+- Other system languages are untested. **No physical device yet**
 
 The buttons of other apps are found by their Greek labels or ids, so a different device language or an app update can break those commands.
 
@@ -157,9 +158,11 @@ Please read this before installing for someone else.
 
 ## Acknowledgements
 
-Greek contact matching (`app/src/main/java/gr/apa/assistant/ava/`) comes from [AVA - Aggelos Voice Assistant](https://github.com/t4paN/AVA) by t4paN, MIT licence, kept in that folder. This README follows the structure and parts of the wording of AVA's README.
+[AVA - Aggelos Voice Assistant](https://github.com/t4paN/AVA) by t4paN, MIT licence, for Greek contact matching (`app/src/main/java/gr/apa/assistant/ava/`).
+This README follows the structure and parts of the wording of AVA's README.
 
-The TV commands work with the [GreekTV app](https://play.google.com/store/apps/details?id=gr.greektv.app) (`gr.greektv.app`), installed separately from Google Play. APA is an independent project, not affiliated with or endorsed by its developer, and includes none of its code or content.
+The TV commands work with the [GreekTV app](https://play.google.com/store/apps/details?id=gr.greektv.app), installed separately from Google Play.
+APA is an independent project, not affiliated with or endorsed by its developer, and includes none of its code or content.
 
 ## License
 
