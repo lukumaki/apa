@@ -156,6 +156,16 @@ Please read this before installing for someone else.
 - **Notifications:** a `NotificationListenerService`, read only when asked
 - **Testing:** debug builds accept typed phrases over `adb`; release builds do not
 
+## Future To-Dos
+
+Ideas to check. **None of this is built or agreed**, and none of these projects is affiliated with APA. The goal would be to let APA handle freer requests and operate more apps than its fixed commands do.
+
+| To check | What it is | First questions |
+|---|---|---|
+| [Mobilerun](https://github.com/droidrun/mobilerun) | An LLM-agnostic agent that automates mobile devices from natural language commands (MIT licence) | Can APA hand it a spoken Greek request? What does it need to run, what does it cost, and what leaves the device? |
+| [OpenMinis](https://github.com/OpenMinis/OpenMinis) | An open source AI agent app across platforms (GPL-3.0 licence) | Can it work next to APA as a separate app? Its code cannot simply be copied into an MIT project |
+| [Comet](https://play.google.com/store/apps/details?id=ai.perplexity.comet) | Perplexity's AI browser for Android | Can a blind user drive it by voice, in Greek, with APA opening it? |
+
 ## Acknowledgements
 
 [AVA - Aggelos Voice Assistant](https://github.com/t4paN/AVA) by t4paN, MIT licence, for Greek contact matching (`app/src/main/java/gr/apa/assistant/ava/`).
