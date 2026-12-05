@@ -16,7 +16,7 @@ Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, 
 - **Family Help Call** - a spoken countdown, then a call to one of two helpers; when that call ends, APA offers the next helper
 - **Read SMS** - new messages are read aloud; long numbers and codes digit by digit, links replaced by the word «σύνδεσμος»
 - **Read Missed Calls and Notifications** - the last 5 of each, on request
-- **TV** - opens the TV app and plays a station from its favourites by name
+- **TV** - opens the TV app on its **Favourites** list («Αγαπημένα») and plays a station from it by name
 - **Assistant** - opens Gemini and starts Gemini Live
 - **Pause, Resume and Stop** - for TV and video, with `σταμάτα` always leading back to the home screen
 - **Remote Help** - opens AnyDesk, reads the connection number aloud and accepts the helper's connection by voice
@@ -36,7 +36,7 @@ Press power twice, wait for «Ακούω», then say:
 | `άνοιξε ειδοποιήσεις` | Read out recent notifications |
 | `τι ώρα είναι` | Say the time |
 | `άνοιξε βοηθό` | Start Gemini Live |
-| `άνοιξε τηλεόραση`, then a station name | Play a favourite station |
+| `άνοιξε τηλεόραση`, then a station name | Open the TV app on «Αγαπημένα» and play that station |
 | `παύση` / `συνέχισε` | Pause or continue TV or video |
 | `άνοιξε απομακρυσμένη βοήθεια` | Start remote help and hear the connection number |
 | `επανάληψη` / `σύνδεση` | During remote help: repeat the number, or accept the connection |
@@ -58,6 +58,8 @@ If APA hears nothing, or something it does not understand, it asks once more and
 
 **The help call is different**, because it must work without a conversation: APA announces whom it will call, gives **3 seconds** to say `σταμάτα` or `όχι`, and then dials. Silence means dial. If another call is ringing at that moment, APA answers it so the user can be heard.
 
+**TV:** APA always opens the app on its **Favourites** list («Αγαπημένα»), asks «Πες μου ποιον σταθμό να επιλέξω.», and looks for the station in that list only. It does not read the list aloud. A station it cannot find is asked again, up to 3 times.
+
 **Remote help:** APA reads the AnyDesk number, then waits for `επανάληψη` or `σύνδεση`, so the user can talk with the helper in the meantime. After `σύνδεση` it waits up to **30 seconds** for the request and presses through AnyDesk's and Android's confirmation windows.
 
 ## Requirements
@@ -71,7 +73,7 @@ If APA hears nothing, or something it does not understand, it asks once more and
   - **Gemini** app
   - **`gr.greektv.app`** TV app, with stations saved in its favourites
   - **AnyDesk** with its **AD1** control plugin
-- Tested on: Android 14 emulator (1280x800). **No physical device yet**
+- Tested on: Android 14 emulator (1280x800) **with the system language set to Greek**. Other system languages are untested. **No physical device yet**
 
 The buttons of other apps are found by their Greek labels or ids, so a different device language or an app update can break those commands.
 
@@ -156,6 +158,8 @@ Please read this before installing for someone else.
 ## Acknowledgements
 
 Greek contact matching (`app/src/main/java/gr/apa/assistant/ava/`) comes from [AVA - Aggelos Voice Assistant](https://github.com/t4paN/AVA) by t4paN, MIT licence, kept in that folder. This README follows the structure and parts of the wording of AVA's README.
+
+The TV commands work with the [GreekTV app](https://play.google.com/store/apps/details?id=gr.greektv.app) (`gr.greektv.app`), installed separately from Google Play. APA is an independent project, not affiliated with or endorsed by its developer, and includes none of its code or content.
 
 ## License
 
