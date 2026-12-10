@@ -4,7 +4,7 @@ An Android accessibility app that lets **blind, partially-sighted and elderly Gr
 
 Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, which **sends the recorded audio to Google**. APA includes no speech model of its own and downloads none. When there is no network it asks the recognizer to work offline, which depends on what the device has installed; on the test emulator voice commands did not work without a network.
 
-> **Status: version 1.4.1.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
+> **Status: version 1.4.2.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
 
 ## Download and Install
 

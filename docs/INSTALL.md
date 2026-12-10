@@ -10,7 +10,7 @@ The screenshots come from an Android 14 emulator set to Greek. Your tablet may l
 
 ## Part 1: Install the app
 
-**1. Download `apa-1.4.1.apk`** from the [Releases page](https://github.com/lukumaki/apa/releases/latest), on the tablet.
+**1. Download `apa-1.4.2.apk`** from the [Releases page](https://github.com/lukumaki/apa/releases/latest), on the tablet.
 
 **2. Open it** from the Downloads folder.
 
@@ -51,7 +51,7 @@ On some tablets it is not offered. Then **Play Protect has to be turned off comp
 
    <img src="images/08-play-protect-off.png" width="300" alt="Play Protect settings; the top switch is the one to turn off">
 
-4. Open `apa-1.4.1.apk` again and install it.
+4. Open `apa-1.4.2.apk` again and install it.
 5. **Turn Play Protect back on** as soon as APA is installed. While it is off, no app on the tablet is checked.
 
 ## Part 3: Set up APA

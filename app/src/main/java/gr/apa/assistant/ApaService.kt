@@ -45,8 +45,9 @@ private const val MAYBE_CONNECTED = "Δέχτηκα το αίτημα σύνδε
 private const val ACCEPT_TRIES = 60 // at WATCH_MS: the helper has half a minute to send the request
 private const val MAX_SCROLLS = 15
 private const val BACK_AFTER = 5 // looks without the favourites tab
-// shortcut: found by its Greek label; add labels if the device language or Google's wording changes.
-private const val LIVE_BUTTON = "Άνοιγμα Gemini Live"
+// shortcut: found by its label; add labels if Google's wording or another language shows up.
+// Gemini shows the English one on a Greek device since Google's December 2026 update.
+private val LIVE_BUTTONS = setOf("Άνοιγμα Gemini Live", "Open Gemini Live")
 // The Gemini app is a shell: its screen belongs to the Google app. Nothing is pressed elsewhere.
 private val LIVE_PACKAGES = setOf("com.google.android.apps.bard", "com.google.android.googlequicksearchbox")
 private const val NO_LIVE = "Άνοιξα τον βοηθό, αλλά δεν μπόρεσα να ξεκινήσω τη συνομιλία."
@@ -260,7 +261,7 @@ class ApaService : AccessibilityService() {
     private fun pressLiveButton(): Boolean {
         val root = rootOf(LIVE_PACKAGES) ?: return false
         // Walked by hand: Gemini's screen does not answer findAccessibilityNodeInfosByText.
-        return click(find(root) { it.contentDescription?.toString() == LIVE_BUTTON && it.isVisibleToUser })
+        return click(find(root) { it.contentDescription?.toString() in LIVE_BUTTONS && it.isVisibleToUser })
     }
 
     private fun find(node: AccessibilityNodeInfo, wanted: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? =
