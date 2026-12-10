@@ -62,9 +62,10 @@
             android:name=".HealthJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Not exported: the system still delivers call state, but other apps cannot fake a ring. -->
         <receiver
             android:name=".CallReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.PHONE_STATE" />
             </intent-filter>

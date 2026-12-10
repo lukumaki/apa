@@ -4,7 +4,11 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.telephony.TelephonyManager
 import android.provider.ContactsContract.CommonDataKinds.Phone as PhoneRow
 import android.provider.Settings
 import android.widget.Button
@@ -12,7 +16,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import gr.apa.assistant.core.Check
 import gr.apa.assistant.core.HELPER_SLOTS
+import gr.apa.assistant.core.checkSummary
+
+// Some phones store the double-press camera switch under this name. Not in the public API.
+private const val CAMERA_GESTURE = "camera_double_tap_power_gesture_disabled"
 
 // Setup screen for a sighted helper. The request code of a contact pick is its helper slot.
 class MainActivity : Activity() {
@@ -42,6 +51,9 @@ class MainActivity : Activity() {
         button("Ρυθμίσεις προσβασιμότητας (ενεργοποίηση APA)") {
             open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        button("Έλεγχος ρυθμίσεων") { runSetupCheck(results) }
+        page.addView(results)
         helperTexts = List(HELPER_SLOTS) { slot ->
             val shown = text()
             button("Επιλογή επαφής βοήθειας ${slot + 1}") {
@@ -63,6 +75,63 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refresh()
+    }
+
+    // Each failed item gets a button that opens its settings page. The Greek result needs a few seconds.
+    private fun runSetupCheck(results: LinearLayout) {
+        results.removeAllViews()
+        Recognizers.discover(this)
+        Handler(Looper.getMainLooper()).postDelayed({ showChecks(results) }, 5_500)
+    }
+
+    private fun showChecks(results: LinearLayout) {
+        val accessibility = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        val checks = listOf(
+            Check("Προσβασιμότητα APA ανοιχτή", accessibility.contains(packageName)) to Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+            Check("Προσβασιμότητα AnyDesk ανοιχτή", accessibility.contains(REMOTE)) to Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+            Check("Λειτουργία πτήσης κλειστή", Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 0) to
+                Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS),
+            Check("Αυτόματη ώρα ανοιχτή", Settings.Global.getInt(contentResolver, Settings.Global.AUTO_TIME, 0) == 1) to
+                Intent(Settings.ACTION_DATE_SETTINGS),
+            Check("SIM ενεργή", getSystemService(TelephonyManager::class.java).simState == TelephonyManager.SIM_STATE_READY) to
+                Intent(Settings.ACTION_SETTINGS),
+            Check("Όλες οι άδειες δοσμένες", phone.missingPermissions().isEmpty()) to
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+            Check("Αναγνώριση ελληνικών ενεργή", Recognizers.greek != null) to Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
+            Check("Κάμερα με διπλό πάτημα κλειστή", Settings.Secure.getInt(contentResolver, CAMERA_GESTURE, 0) == 1) to
+                Intent(Settings.ACTION_SETTINGS),
+        )
+        checks.forEach { (check, settings) ->
+            results.addView(TextView(this).apply { textSize = 18f; text = (if (check.ok) "Εντάξει: " else "Χρειάζεται: ") + check.label })
+            if (!check.ok) results.addView(Button(this).apply {
+                text = "Άνοιγμα: ${check.label}"
+                setOnClickListener { open(settings) }
+            })
+        }
+        results.addView(Button(this).apply {
+            text = "Κοινοποίηση αναφοράς"
+            setOnClickListener { shareReport(checks.map { it.first }) }
+        })
+        val voice = Voice(this)
+        voice.say(checkSummary(checks.map { it.first })) { voice.shutdown() }
+    }
+
+    // Device and app facts only: no contacts, numbers, transcripts or serial. The person chooses where to send it.
+    private fun shareReport(checks: List<Check>) {
+        val text = buildString {
+            appendLine("APA setup report")
+            appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("Build: ${Build.FINGERPRINT}")
+            appendLine("Android: ${Build.VERSION.RELEASE}")
+            appendLine("APA: ${packageManager.getPackageInfo(packageName, 0).versionName}")
+            checks.forEach { appendLine((if (it.ok) "OK: " else "FIX: ") + it.label) }
+            appendLine("Recognizers for Greek:")
+            Recognizers.table.forEach {
+                appendLine("${it.service} default=${it.isDefault} device=${it.onDevice} online=${it.online} installable=${it.installable}")
+            }
+            appendLine("Chosen: ${Recognizers.greek}")
+        }
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Κοινοποίηση αναφοράς"))
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) =

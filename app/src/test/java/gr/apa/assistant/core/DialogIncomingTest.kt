@@ -7,6 +7,7 @@ import gr.apa.assistant.core.Event.CallEnded
 import gr.apa.assistant.core.Event.Heard
 import gr.apa.assistant.core.Event.HeardNothing
 import gr.apa.assistant.core.Event.IncomingCall
+import gr.apa.assistant.core.Event.ListenFailed
 import gr.apa.assistant.core.Event.Sms
 import gr.apa.assistant.core.Event.Woke
 import org.junit.Assert.assertEquals
@@ -128,6 +129,20 @@ class DialogIncomingTest {
         assertTrue(d.helpCountdown); assertTrue(d.on(Woke).isEmpty()); assertTrue(d.helpCountdown)
         assertEquals(listOf(Effect.Dial("7")), dials(d.on(HeardNothing)))
         assertTrue(!d.helpCountdown)
+    }
+
+    @Test fun helpAsksAgainOnceWhenListeningFails() {
+        d.on(Heard("βοήθεια"))
+        val retry = d.on(ListenFailed)
+        assertEquals(Effect.Listen(3000), retry.last())
+        assertTrue(dials(retry).isEmpty()); assertTrue(d.helpCountdown)
+    }
+
+    @Test fun helpIsNotCalledWhenListeningFailsTwice() {
+        d.on(Heard("βοήθεια")); d.on(ListenFailed)
+        val end = d.on(ListenFailed)
+        assertTrue(dials(end).isEmpty()); assertTrue(!d.helpCountdown)
+        assertTrue(said(end).contains("Η κλήση ακυρώθηκε"))
     }
 
     @Test fun helpDropsPendingQuestion() {

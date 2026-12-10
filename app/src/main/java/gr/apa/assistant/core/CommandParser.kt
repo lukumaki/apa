@@ -56,6 +56,28 @@ private val phrases: Map<String, Command> =
         words("άνοιξε τηλεόραση", "άνοιξε την τηλεόραση", "άνοιξε τη τηλεόραση").associateWith { Command.Tv } +
         words("άνοιξε απομακρυσμένη βοήθεια", "άνοιξε την απομακρυσμένη βοήθεια").associateWith { Command.RemoteHelp }
 
+// Opening commands only: one letter off is accepted for words of 5+ letters. Calls and help stay exact.
+private val opens = phrases.filterKeys { it.startsWith("ανοιξε ") }
+
+private fun openNear(tokens: List<String>): Command? = opens.entries.firstOrNull { (key, _) ->
+    val want = key.split(" ")
+    want.size == tokens.size && want.zip(tokens).all { (w, t) -> w == t || (w.length >= 5 && edits(w, t) <= 1) }
+}?.value
+
+// Levenshtein distance: letters added, missing or changed.
+private fun edits(a: String, b: String): Int {
+    var prev = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        val cur = IntArray(b.length + 1)
+        cur[0] = i
+        for (j in 1..b.length) {
+            cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+        }
+        prev = cur
+    }
+    return prev[b.length]
+}
+
 // Station names as shown and as heard differ in accents and spaces.
 fun stationKey(name: String): String = plain(name).replace(" ", "")
 
@@ -70,6 +92,7 @@ fun parse(text: String): Command {
     // A word said twice ("ναι ναι") counts as said once.
     fixed[tokens.distinct().singleOrNull()]?.let { return it }
     phrases[said]?.let { return it }
+    openNear(tokens)?.let { return it }
     if (tokens.first() == stopWord) return Command.Stop // whatever follows
     // Only cancel words, even different ones. Mixed no and stop words mean Stop, which never rejects a call.
     val meant = tokens.map { fixed[it] }.toSet()

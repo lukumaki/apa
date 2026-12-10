@@ -279,6 +279,7 @@ class ApaService : AccessibilityService() {
         accessibilityButtonController.registerAccessibilityButtonCallback(button)
         instance = this
         Log.i(TAG, "Service connected")
+        Recognizers.discover(this)
         HealthJob.hush()
         HealthJob.schedule(this)
         syncCalls() // a call may already be there
@@ -394,7 +395,7 @@ class ApaService : AccessibilityService() {
         if (e is Event.IncomingCall || e is Event.Sms || e == Event.CallEnded) {
             phoneEventAt = SystemClock.elapsedRealtime()
         }
-        if (e is Event.Heard || e == Event.HeardNothing) listening = false
+        if (e is Event.Heard || e == Event.HeardNothing || e == Event.ListenFailed) listening = false
         val effects = dialog.on(e)
         // Never in the middle of other speech: it waits for the end of what is going on.
         if (e is Event.Sms) return if (busy()) dialog.hold(effects) else run(effects)
@@ -451,9 +452,7 @@ class ApaService : AccessibilityService() {
         val next = { step(effects.drop(1)) }
         when (first) {
             is Effect.Say -> voice.say(first.text, next)
-            is Effect.Listen -> voice.listen(first.timeoutMs) { text ->
-                handle(if (text == null) Event.HeardNothing else Event.Heard(text))
-            }
+            is Effect.Listen -> voice.listen(first.timeoutMs) { handle(it) }
             // The chain stops here: no release(), so nothing is spoken over the assistant.
             Effect.OpenAssistant -> {
                 chain = emptyList()

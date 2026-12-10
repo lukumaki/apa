@@ -53,6 +53,14 @@ class CommandParserTest {
         assertEquals(Command.Call("1555"), parse("κάλεσε 1555"))
     }
 
+    @Test fun openingPhrasesTolerateOneTypo() {
+        assertEquals(Command.OpenAssistant, parse("ενοίξε βοηθο"))
+        assertEquals(Command.OpenAssistant, parse("Ανοίξε, βοηθώ."))
+        assertEquals(Command.Tv, parse("άνοιξε τηλεορασι"))
+        // Calls and help are not matched by typo.
+        assertTrue(parse("θελω βοηθια") is Command.Unknown)
+    }
+
     @Test fun callWithoutNameIsUnknown() {
         for (t in listOf("", "κάλεσε", "τηλεφώνησε", "κάλεσε τον"))
             assertTrue(t, parse(t) is Command.Unknown)

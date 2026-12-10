@@ -16,6 +16,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import gr.apa.assistant.core.Event
 import gr.apa.assistant.core.TtsRetry
 import java.util.Locale
 
@@ -132,15 +133,15 @@ class Voice(private val context: Context) {
         runCatching { tones.startTone(tone, TONE_MS) }.onFailure { Log.e(TAG, "Cannot play tone", it) }
     }
 
-    // result gets null when nothing usable was heard.
-    fun listen(timeoutMs: Long, result: (String?) -> Unit) {
+    // result gets Heard, HeardNothing (silence or nothing usable) or ListenFailed (the recognizer broke).
+    fun listen(timeoutMs: Long, result: (Event) -> Unit) {
         release()
         val mine = ++generation
         // The microphone opens only after the word, so APA does not hear itself.
         say(LISTENING) { if (mine == generation) openMicrophone(timeoutMs, result) }
     }
 
-    private fun openMicrophone(timeoutMs: Long, result: (String?) -> Unit) {
+    private fun openMicrophone(timeoutMs: Long, result: (Event) -> Unit) {
         release()
         val mine = ++generation // a replaced listen can never deliver
         val begun = SystemClock.uptimeMillis()
@@ -149,7 +150,7 @@ class Voice(private val context: Context) {
         var heardReady = false
         var speechBegun = false
 
-        fun finish(text: String?) {
+        fun finish(text: String?, failed: Boolean = false) {
             if (finished || mine != generation) {
                 Log.i(TAG, "Dropped result of an old listen")
                 return
@@ -158,13 +159,18 @@ class Voice(private val context: Context) {
             release()
             // An early failure must not cut the 3 second help countdown short.
             val wait = if (text != null) 0 else begun + minOf(timeoutMs, 3000) - SystemClock.uptimeMillis()
-            main.postDelayed({ if (mine == generation) result(text) }, maxOf(wait, 0))
+            val event = when {
+                failed -> Event.ListenFailed
+                text == null -> Event.HeardNothing
+                else -> Event.Heard(text)
+            }
+            main.postDelayed({ if (mine == generation) result(event) }, maxOf(wait, 0))
         }
 
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             Log.e(TAG, "No speech recognizer available")
             beep(ToneGenerator.TONE_PROP_NACK)
-            finish(null)
+            finish(null, failed = true)
             return
         }
         // Speech that has started gets a little longer, so a late "stop" is not cut off.
@@ -173,7 +179,8 @@ class Voice(private val context: Context) {
                 Log.e(TAG, "Recognizer never became ready")
                 beep(ToneGenerator.TONE_PROP_NACK)
             }
-            if (!speechBegun) finish(null)
+            // A recognizer that never became ready did not listen at all.
+            if (!speechBegun) finish(null, failed = !heardReady)
             else clock.postDelayed({
                 recognizer?.stopListening()
                 clock.postDelayed({ finish(null) }, 3000)
@@ -207,17 +214,20 @@ class Voice(private val context: Context) {
                 // Offline without a Greek model the emulator reports a language error, not a network one.
                 val languageError = error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                     error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                // That service does not take Greek: the next listen tries the next one.
+                if (languageError) Recognizers.rotate()
                 when {
                     (networkError || languageError) && !online() -> {
                         release()
-                        say("Δεν υπάρχει σύνδεση.") { finish(null) }
+                        say("Δεν υπάρχει σύνδεση.") { finish(null, failed = true) }
                     }
-                    // With a validated network a network error (seen on a cold first listen) is just silence.
-                    networkError || error == SpeechRecognizer.ERROR_NO_MATCH ||
+                    // Speech was heard but not matched, or nobody spoke: silence.
+                    error == SpeechRecognizer.ERROR_NO_MATCH ||
                         error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> finish(null)
+                    // Anything else did not listen: a network error on a validated line (seen on a cold first listen) too.
                     else -> {
                         beep(ToneGenerator.TONE_PROP_NACK)
-                        finish(null)
+                        finish(null, failed = true)
                     }
                 }
             }
@@ -233,7 +243,7 @@ class Voice(private val context: Context) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "el-GR")
         if (!online()) intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         Log.i(TAG, "Listening start, ${timeoutMs} ms, online=${online()}")
-        recognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
+        recognizer = Recognizers.create(context).apply {
             setRecognitionListener(listener)
             startListening(intent)
         }

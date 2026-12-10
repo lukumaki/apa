@@ -11,6 +11,7 @@ sealed interface Event {
     data object Woke : Event
     data class Heard(val text: String) : Event
     data object HeardNothing : Event
+    data object ListenFailed : Event // the recognizer could not listen: not the same as silence
     data class IncomingCall(val who: Caller) : Event
     data object CallEnded : Event
     data object CallActive : Event // a call was answered or placed, by any means
@@ -64,7 +65,7 @@ private sealed interface State {
     class Station : Pending("Πες μου ποιον σταθμό να επιλέξω.")
     class Remote : Pending("Πείτε επανάληψη ή σύνδεση.") { var waits = 0 }
     // Not a question: anything but stop or no dials, silence included.
-    class HelpCountdown(val helpers: List<Contact>) : State
+    class HelpCountdown(val helpers: List<Contact>) : State { var failures = 0 }
 }
 
 // Not thread safe: call from the main thread only.
@@ -165,6 +166,8 @@ class Dialog(
         }
         is Event.Heard -> answer(parse(e.text))
         Event.HeardNothing -> answer(null)
+        // In the countdown a failure is not silence: a stop that was not heard must not end in a call.
+        Event.ListenFailed -> (state as? State.HelpCountdown)?.let(::helpListenFailed) ?: answer(null)
         // Nothing talks over a help call being started: the Dial step deals with the ring.
         is Event.IncomingCall -> if (state is State.HelpCountdown || helpPending) emptyList() else {
             // An offer of a helper is made again after this call.
@@ -260,6 +263,14 @@ class Dialog(
             }
             is State.HelpCountdown -> dial(s.helpers.first(), s.helpers.drop(1), help = true)
         }
+    }
+
+    // One more try. A second failure cancels: the helper is not called on a stop that could not be heard.
+    private fun helpListenFailed(s: State.HelpCountdown): List<Effect> {
+        if (s.failures++ == 0) {
+            return listOf(Effect.Say("Δεν σας άκουσα. Πείτε σταμάτα για ακύρωση."), Effect.Listen(3000))
+        }
+        return end("Δεν μπόρεσα να σας ακούσω. Η κλήση ακυρώθηκε.") + askRinging()
     }
 
     private fun startHelp(): List<Effect> {
