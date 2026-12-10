@@ -160,29 +160,29 @@ class MainActivity : Activity() {
     private fun render() {
         val checks = checks(facts())
         page.removeAllViews()
-        centered(text("Accessible Personal Assistant", 28f, bold = true))
+        centered(text("Προσωπικός Βοηθός Προσβασιμότητας", 28f, bold = true))
         val on = ApaService.instance != null
-        centered(text(if (on) "The assistant is on." else "The assistant is OFF.", color = if (on) TEXT else OFF))
+        centered(text(if (on) "Ο βοηθός είναι ενεργός." else "Ο βοηθός είναι ΚΛΕΙΣΤΟΣ.", color = if (on) TEXT else OFF))
         val ready = checks.count { it.state == Status.OK }
-        text("Issues to be fixed: $ready of ${checks.size} ready", 22f, bold = true).setPadding(0, dp(20), 0, dp(4))
+        text("Εκκρεμότητες: έτοιμα $ready από ${checks.size}", 22f, bold = true).setPadding(0, dp(20), 0, dp(4))
         page.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = checks.size
             progress = ready
             progressTintList = ColorStateList.valueOf(GOOD)
             scaleY = 2.5f
         })
-        text("✅  Setting confirmed\n❌  Can be fixed automatically\n❔  Should be manually checked", color = MUTED)
+        text("✅  Η ρύθμιση επιβεβαιώθηκε\n❌  Διορθώνεται αυτόματα\n❔  Ελέγξτε το με το χέρι", color = MUTED)
             .setPadding(0, dp(8), 0, 0)
         checks.groupBy { it.id.group }.forEach { (group, items) -> card(group, items) }
         helpContactCard()
-        button("Check again", primary = true) {
+        button("Έλεγχος ξανά", primary = true) {
             findRecognizers()
             askVoice()
             render()
             val voice = Voice(this)
             voice.say(checkSummary(checks(facts()))) { voice.shutdown() }
         }
-        button("Share report") { shareReport(checks(facts())) }
+        button("Κοινοποίηση αναφοράς") { shareReport(checks(facts())) }
     }
 
     // A card with its title centered on a coloured band.
@@ -203,11 +203,11 @@ class MainActivity : Activity() {
     }
 
     private fun helpContactCard() {
-        val card = titledCard("Help contact", ACCENT)
-        val helper = phone.helperNumber(0)?.let { n -> phone.nameFor(n)?.let { "$it, $n" } ?: n } ?: "Not set"
+        val card = titledCard("Επαφή βοήθειας", ACCENT)
+        val helper = phone.helperNumber(0)?.let { n -> phone.nameFor(n)?.let { "$it, $n" } ?: n } ?: "Δεν έχει οριστεί"
         card.addView(centered(label(helper)))
-        card.addView(styled("Change help contact", primary = false) { pickHelper() }, spaced(dp(8)))
-        card.addView(styled("Remove help contact", primary = false) {
+        card.addView(styled("Αλλαγή επαφής", primary = false) { pickHelper() }, spaced(dp(8)))
+        card.addView(styled("Αφαίρεση επαφής", primary = false) {
             phone.setHelperNumber(0, null)
             render()
         }, spaced(dp(8)))
@@ -227,7 +227,7 @@ class MainActivity : Activity() {
         open.forEach { row(card, it) }
         if (ready.isEmpty()) return
         val shown = group in expanded
-        card.addView(label("✅  ${ready.size} ready   ${if (shown) "▲ hide" else "▼ show"}", color = GOOD).apply {
+        card.addView(label("✅  Έτοιμα: ${ready.size}   ${if (shown) "▲ απόκρυψη" else "▼ εμφάνιση"}", color = GOOD).apply {
             minHeight = dp(48)
             gravity = Gravity.CENTER_VERTICAL
             setOnClickListener {
@@ -253,10 +253,10 @@ class MainActivity : Activity() {
         row.addView(label("$mark  ${check.id.label}"),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (check.state != Status.OK) {
-            val name = if (fix != null) "Fix" else "How to"
+            val name = if (fix != null) "Διόρθωση" else "Οδηγίες"
             row.addView(styled(name, primary = fix != null) { fix?.invoke() ?: explain(check.id) }.apply {
                 contentDescription = "$name: ${check.id.label}"
-            }, LinearLayout.LayoutParams(dp(110), dp(48)))
+            }, LinearLayout.LayoutParams(dp(130), dp(48)))
         }
         card.addView(row)
     }
@@ -304,8 +304,8 @@ class MainActivity : Activity() {
     }
 
     private fun explain(id: Id) {
-        val dialog = AlertDialog.Builder(this).setTitle(id.label).setMessage(id.help).setNegativeButton("Close", null)
-        settingsFor(id)?.let { intent -> dialog.setPositiveButton("Open settings") { _, _ -> open(intent) } }
+        val dialog = AlertDialog.Builder(this).setTitle(id.label).setMessage(id.help).setNegativeButton("Κλείσιμο", null)
+        settingsFor(id)?.let { intent -> dialog.setPositiveButton("Άνοιγμα ρυθμίσεων") { _, _ -> open(intent) } }
         dialog.show()
     }
 
@@ -332,7 +332,7 @@ class MainActivity : Activity() {
             }
             appendLine("Chosen: ${Recognizers.greek}")
         }
-        open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share report"))
+        open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Κοινοποίηση αναφοράς"))
     }
 
     // Android stops showing the question after two refusals, or while restricted settings block it.
@@ -353,7 +353,7 @@ class MainActivity : Activity() {
             contentResolver.query(uri, arrayOf(PhoneRow.NUMBER), null, null, null)
                 ?.use { if (it.moveToFirst()) it.getString(0) else null }
         }.getOrNull()
-        if (number.isNullOrBlank()) return toast("No number could be read.")
+        if (number.isNullOrBlank()) return toast("Δεν διαβάστηκε αριθμός.")
         phone.setHelperNumber(0, number)
         render()
     }
@@ -401,7 +401,7 @@ class MainActivity : Activity() {
         try {
             startActivityForResult(intent, requestCode)
         } catch (e: ActivityNotFoundException) {
-            toast("This tablet has no screen for that.")
+            toast("Το tablet δεν έχει τέτοια οθόνη ρυθμίσεων.")
         }
     }
 

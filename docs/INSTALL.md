@@ -10,7 +10,7 @@ The screenshots come from an Android 14 emulator set to Greek. Your tablet may l
 
 ## Part 1: Install the app
 
-**1. Download `apa-1.3.apk`** from the [Releases page](https://github.com/lukumaki/apa/releases/latest), on the tablet.
+**1. Download `apa-1.3.1.apk`** from the [Releases page](https://github.com/lukumaki/apa/releases/latest), on the tablet.
 
 **2. Open it** from the Downloads folder.
 
@@ -51,7 +51,7 @@ On some tablets it is not offered. Then **Play Protect has to be turned off comp
 
    <img src="images/08-play-protect-off.png" width="300" alt="Play Protect settings; the top switch is the one to turn off">
 
-4. Open `apa-1.3.apk` again and install it.
+4. Open `apa-1.3.1.apk` again and install it.
 5. **Turn Play Protect back on** as soon as APA is installed. While it is off, no app on the tablet is checked.
 
 ## Part 3: Set up APA
@@ -60,11 +60,11 @@ On some tablets it is not offered. Then **Play Protect has to be turned off comp
 
 <img src="images/09-installed.png" width="300" alt="APA installed, with an Open button">
 
-**9. APA's setup screen shows what is missing.** ✅ is done, ❌ has a **Fix** button, ❔ has a **How to** button with instructions.
+**9. APA's setup screen shows what is missing.** ✅ is done, ❌ has a **Διόρθωση** (Fix) button, ❔ has an **Οδηγίες** (Instructions) button.
 
 <img src="images/10-setup-screen.png" width="300" alt="APA setup screen with its checklist">
 
-**10. Under "Start here", tap Fix next to "All permissions given"** and allow every question.
+**10. Under «Ξεκινήστε εδώ» (Start here), tap Διόρθωση next to «Όλες οι άδειες δοσμένες»** (All permissions given) and allow every question.
 
 <img src="images/11-allow-permission.png" width="300" alt="Android asking to allow the microphone">
 
@@ -95,7 +95,7 @@ No three dots? Do step 11 first: they usually appear only after Android has bloc
 
 ## Part 5: Finish
 
-**15. Open APA again. Tap How to next to "Notification access for APA"**, then **Open settings**.
+**15. Open APA again. Tap Οδηγίες next to «Πρόσβαση στις ειδοποιήσεις»** (Notification access), then **Άνοιγμα ρυθμίσεων** (Open settings).
 
 <img src="images/16-how-to-popup.png" width="300" alt="APA popup explaining notification access">
 
@@ -103,7 +103,7 @@ No three dots? Do step 11 first: they usually appear only after Android has bloc
 
 <img src="images/17-notification-access.png" width="300" alt="Notification access switch for APA">
 
-**17. In the Help contact card at the bottom, choose the person** APA calls when help is asked for.
+**17. In the «Επαφή βοήθειας» (Help contact) card at the bottom, choose the person** APA calls when help is asked for.
 
 **18. Work through the remaining ❌ and ❔ rows.** Some ❔ rows cannot be detected by the app and stay that way after you have checked them.
 

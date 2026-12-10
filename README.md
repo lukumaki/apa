@@ -4,7 +4,7 @@ An Android accessibility app that lets **blind, partially-sighted and elderly Gr
 
 Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, which **sends the recorded audio to Google**. APA includes no speech model of its own and downloads none. When there is no network it asks the recognizer to work offline, which depends on what the device has installed; on the test emulator voice commands did not work without a network.
 
-> **Status: version 1.3.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
+> **Status: version 1.3.1.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
 
 ## Download and Install
 
@@ -87,15 +87,30 @@ The buttons of other apps are found by their Greek labels or ids, so a different
 
 ### Building the APK
 
-1. Clone the repository
-2. Install JDK 21 and the Android SDK, and set `sdk.dir` in `local.properties`
-3. Build from the command line:
-   ```bash
-   ./gradlew test assembleRelease
-   ```
-   The APK will be in `app/build/outputs/apk/release/`.
+Only needed if you want to change APA. To just use it, [download the APK](https://github.com/lukumaki/apa/releases/latest).
 
-The release build is signed with your computer's Android debug key. That is fine for installing on your own device, not for distribution. Keep that key (`~/.android/debug.keystore`): without it an update means uninstalling APA and setting it up again.
+You need **JDK 21** and the **Android SDK** (platform 36). The easiest way to get both, on any system, is to install [Android Studio](https://developer.android.com/studio) and open the project once.
+
+**Linux / macOS**
+```bash
+git clone https://github.com/lukumaki/apa.git
+cd apa
+echo "sdk.dir=$HOME/Android/Sdk" > local.properties   # macOS: $HOME/Library/Android/sdk
+./gradlew test assembleRelease
+```
+
+**Windows** (PowerShell; these steps have not been tried on a Windows machine yet)
+```powershell
+git clone https://github.com/lukumaki/apa.git
+cd apa
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+"sdk.dir=$($env:LOCALAPPDATA -replace '\\','/')/Android/Sdk" | Set-Content -Encoding ascii local.properties
+.\gradlew.bat test assembleRelease
+```
+
+The first build needs internet. The APK appears in `app/build/outputs/apk/release/`.
+
+The release build is signed with your computer's Android debug key (`.android/debug.keystore` in your user folder). Keep it: without it an update means uninstalling APA and setting it up again. For the same reason your own build cannot be installed over the downloaded one without uninstalling first.
 
 ### Install on Device
 
@@ -112,7 +127,7 @@ See the [installation guide with screenshots](docs/INSTALL.md), including what t
 1. **Accessibility Service:** Settings → Accessibility → APA → ON. This is what runs APA, hears the power button wake, and presses buttons in other apps. APA declares itself an accessibility tool. For a sideloaded app you may first need "Allow restricted settings" (App info → ⋮)
 2. **Notification access:** Settings → Notification access → APA → ON. Only needed for `άνοιξε ειδοποιήσεις`
 
-**Then grant these permissions** (the **Fix** button under "Start here" on APA's screen asks for all of them):
+**Then grant these permissions** (the **Διόρθωση** (Fix) button under «Ξεκινήστε εδώ» on APA's screen asks for all of them):
 - ✅ Microphone
 - ✅ Contacts
 - ✅ Phone calls
@@ -127,15 +142,15 @@ Install AnyDesk and its AD1 plugin, then follow AnyDesk's own setup list: switch
 
 ## Setup Screen
 
-Meant for the **caregiver** doing the setup, not the person who uses APA day to day. It is in English for now; a Greek translation is planned.
+Meant for the **caregiver** doing the setup, not the person who uses APA day to day. The screen is in Greek.
 
 | Mark | Meaning |
 |---|---|
 | ✅ | Setting confirmed |
-| ❌ | Can be fixed automatically: tap **Fix** (Android may ask you to confirm) |
-| ❔ | Should be checked or changed by hand: tap **How to** |
+| ❌ | Can be fixed automatically: tap **Διόρθωση** (Android may ask you to confirm) |
+| ❔ | Should be checked or changed by hand: tap **Οδηγίες** |
 
-The cards are **Start here** (permissions, notification access), then critical settings, the help call, waking APA, other accessibility features, and single features. The **Help contact** card picks the person the help call rings. **Share report** sends a text report with no contacts or numbers, to wherever you choose.
+The cards are **Ξεκινήστε εδώ** (start here: permissions, notification access), then critical settings, the help call, waking APA, other accessibility features, and single features. The **Επαφή βοήθειας** (help contact) card picks the person the help call rings. **Κοινοποίηση αναφοράς** (share report) sends a text report with no contacts or numbers, to wherever you choose.
 
 Android does not let apps read the system-wide "Mic access" switch. If APA cannot hear, check that first.
 
@@ -173,6 +188,10 @@ Ideas to check. **None of this is built or agreed**, and none of these projects 
 | [Mobilerun](https://github.com/droidrun/mobilerun) | An LLM-agnostic agent that automates mobile devices from natural language commands (MIT licence) | Can APA hand it a spoken Greek request? What does it need to run, what does it cost, and what leaves the device? |
 | [OpenMinis](https://github.com/OpenMinis/OpenMinis) | An open source AI agent app across platforms (GPL-3.0 licence) | Can it work next to APA as a separate app? Its code cannot simply be copied into an MIT project |
 | [Comet](https://play.google.com/store/apps/details?id=ai.perplexity.comet) | Perplexity's AI browser for Android | Can a blind user drive it by voice, in Greek, with APA opening it? |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Using an AI coding agent? Point it at [docs/AGENT_INSTALL.md](docs/AGENT_INSTALL.md).
 
 ## Acknowledgements
 
