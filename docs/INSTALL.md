@@ -64,7 +64,7 @@ On some tablets it is not offered. Then **Play Protect has to be turned off comp
 
 <img src="images/10-setup-screen.png" width="300" alt="APA setup screen with its checklist">
 
-**10. Under «Ξεκινήστε εδώ» (Start here), tap Διόρθωση next to «Όλες οι άδειες δοσμένες»** (All permissions given) and allow every question.
+**10. Under «Ξεκινήστε εδώ» (Start here), tap Διόρθωση next to «Επιβεβαίωση όλων των απαραίτητων αδειών»** (Confirm all necessary permissions) and allow every question.
 
 <img src="images/11-allow-permission.png" width="300" alt="Android asking to allow the microphone">
 

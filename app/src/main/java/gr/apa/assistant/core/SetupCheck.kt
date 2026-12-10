@@ -13,7 +13,7 @@ enum class Group(val title: String) {
 
 // In order of importance. help: what to do by hand, shown in the popup.
 enum class Id(val group: Group, val label: String, val help: String) {
-    PERMISSIONS(Group.START, "Όλες οι άδειες δοσμένες",
+    PERMISSIONS(Group.START, "Επιβεβαίωση όλων των απαραίτητων αδειών",
         "Ανοίξτε τις ρυθμίσεις, μετά «Άδειες», και επιτρέψτε τις όλες. Αν κάποια είναι γκριζαρισμένη, πατήστε πρώτα τις τρεις τελείες και «Επιτρέπονται περιορισμένες ρυθμίσεις»."),
     NOTIFICATIONS(Group.START, "Πρόσβαση στις ειδοποιήσεις",
         "Ανοίξτε τις ρυθμίσεις, επιλέξτε APA και επιτρέψτε την πρόσβαση στις ειδοποιήσεις. Χρειάζεται για να σας τις διαβάζει.\n\nΑν ο διακόπτης είναι γκριζαρισμένος, κάντε πρώτα το «Περιορισμένες ρυθμίσεις επιτρεπτές»."),

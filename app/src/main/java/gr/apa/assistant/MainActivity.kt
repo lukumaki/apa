@@ -279,6 +279,7 @@ class MainActivity : Activity() {
             Id.HELPER -> ({ pickHelper() })
             Id.GREEK_VOICE -> ({ open(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) })
             Id.GEMINI -> ({ store(GEMINI) })
+            Id.GREEK_TV -> ({ store(TV) })
             Id.ANYDESK -> if (packageManager.getLaunchIntentForPackage(REMOTE) == null) ({ store(REMOTE) }) else null
             else -> null
         }
