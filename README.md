@@ -193,6 +193,8 @@ Ideas to check. **None of this is built or agreed**, and none of these projects 
 
 **Custom launcher (idea, not built):** an optional full-screen home screen, switched on from the APA app and confirmed in Android. It is meant for devices whose screen is always on, plugged in or not: the user touches anywhere to start APA, with no need to double-press the power button. From another app, double-pressing power and saying `σταμάτα` still returns to the home screen.
 
+**Setup check log (idea, not built):** have APA write the result of each setup check (OK, needs fixing, unknown) to its log every time it starts, so a helper debugging a device remotely can see what is missing without looking at the screen.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Using an AI coding agent? Point it at [docs/AGENT_INSTALL.md](docs/AGENT_INSTALL.md).
