@@ -6,6 +6,10 @@ Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, 
 
 > **Status: version 1.3.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
 
+## Download and Install
+
+**[Download the latest APK](https://github.com/lukumaki/apa/releases/latest)** and follow the **[installation guide with screenshots](docs/INSTALL.md)**.
+
 ## Features
 
 - **Greek Voice Control** - fixed, predictable commands that must match exactly (calls and `σταμάτα` are recognized by their first word), so free speech is not guessed into other actions
@@ -94,6 +98,8 @@ The buttons of other apps are found by their Greek labels or ids, so a different
 The release build is signed with your computer's Android debug key. That is fine for installing on your own device, not for distribution. Keep that key (`~/.android/debug.keystore`): without it an update means uninstalling APA and setting it up again.
 
 ### Install on Device
+
+See the [installation guide with screenshots](docs/INSTALL.md), including what to do when Google Play Protect blocks the install.
 
 1. Transfer the APK to the device
 2. Open the APK file
