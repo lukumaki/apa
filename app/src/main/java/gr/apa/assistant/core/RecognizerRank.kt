@@ -17,3 +17,10 @@ fun bestGreek(all: List<Support>): String? =
         ?: all.firstOrNull { it.onDevice }?.service
         ?: all.firstOrNull { it.online }?.service
         ?: all.firstOrNull { it.installable }?.service
+
+// Order to try the services: the one that worked last time, then the one whose lists show Greek,
+// then the others, and services that answered without Greek last.
+fun tryOrder(services: List<String>, saved: String?, listed: String?, refusers: List<String>): List<String> {
+    val head = listOfNotNull(saved?.takeIf { it in services }, listed)
+    return (head + services.filterNot(refusers::contains) + refusers).distinct()
+}

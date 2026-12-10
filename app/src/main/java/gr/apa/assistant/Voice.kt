@@ -141,7 +141,7 @@ class Voice(private val context: Context) {
         say(LISTENING) { if (mine == generation) openMicrophone(timeoutMs, result) }
     }
 
-    private fun openMicrophone(timeoutMs: Long, result: (Event) -> Unit) {
+    private fun openMicrophone(timeoutMs: Long, result: (Event) -> Unit, retry: Boolean = true) {
         release()
         val mine = ++generation // a replaced listen can never deliver
         val begun = SystemClock.uptimeMillis()
@@ -203,6 +203,7 @@ class Voice(private val context: Context) {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()?.ifBlank { null }
                 Log.i(TAG, "Recognizer result: $text")
+                if (text != null) Recognizers.worked(context)
                 finish(text)
             }
 
@@ -214,13 +215,17 @@ class Voice(private val context: Context) {
                 // Offline without a Greek model the emulator reports a language error, not a network one.
                 val languageError = error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                     error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
-                // That service does not take Greek: the next listen tries the next one.
-                if (languageError) Recognizers.rotate()
+                // That service does not take Greek: try the next one at once, once.
+                if (languageError) {
+                    Recognizers.rotate()
+                    if (retry) return openMicrophone(timeoutMs, result, retry = false)
+                }
                 when {
                     (networkError || languageError) && !online() -> {
                         release()
                         say("Δεν υπάρχει σύνδεση.") { finish(null, failed = true) }
                     }
+                    languageError -> say("Δεν μπορώ να ακούσω ελληνικά σε αυτή τη συσκευή.") { finish(null, failed = true) }
                     // Speech was heard but not matched, or nobody spoke: silence.
                     error == SpeechRecognizer.ERROR_NO_MATCH ||
                         error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> finish(null)

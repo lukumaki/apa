@@ -4,7 +4,7 @@ An Android accessibility app that lets **blind, partially-sighted and elderly Gr
 
 Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, which **sends the recorded audio to Google**. APA includes no speech model of its own and downloads none. When there is no network it asks the recognizer to work offline, which depends on what the device has installed; on the test emulator voice commands did not work without a network.
 
-> **Status: version 1.0, tried on an Android 14 emulator only.** It has not been tested on a physical tablet. Do not rely on it for emergencies without testing it on your own device first.
+> **Status: version 1.3.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
 
 ## Features
 
@@ -13,13 +13,14 @@ Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, 
 - **Fuzzy Contact Matching** - copes with distorted transcriptions of names through phonetic normalization and weighted scoring
 - **Voice Calling** - always asks for a «ναι» before dialling, offers up to three choices when names are close, and says so if the call never starts
 - **Incoming Calls** - announces who is calling and answers or rejects by voice
-- **Family Help Call** - a spoken countdown, then a call to one of two helpers; when that call ends, APA offers the next helper
+- **Family Help Call** - a spoken countdown, then a call to the chosen helper
 - **Read SMS** - new messages are read aloud; long numbers and codes digit by digit, links replaced by the word «σύνδεσμος»
 - **Read Missed Calls and Notifications** - the last 5 of each, on request
 - **TV** - opens the TV app on its **Favourites** list («Αγαπημένα») and plays a station from it by name
 - **Assistant** - opens Gemini and starts Gemini Live
 - **Pause, Resume and Stop** - for TV and video, with `σταμάτα` always leading back to the home screen
 - **Remote Help** - opens AnyDesk, reads the connection number aloud and accepts the helper's connection by voice
+- **Guided Setup Screen** - 25 checks grouped by importance, each with a **Fix** button or step-by-step instructions
 - **Self Check** - every 15 minutes APA checks itself and warns aloud if it is switched off or a permission is missing (a force-stopped app cannot)
 
 ## Voice Commands
@@ -73,8 +74,8 @@ If APA hears nothing, or something it does not understand, it asks once more and
   - **[Gemini app](https://play.google.com/store/search?q=gemini&c=apps)** , from Google
   - **[GreekTV app](https://play.google.com/store/apps/details?id=gr.greektv.app)** , with stations saved in its favourites
   - **[AnyDesk app](https://play.google.com/store/search?q=anydesk&c=apps)** , with its **AD1** control plugin
-- Tested on: Android 14 emulator (1280x800) **with the system language set to Greek**.
-- Other system languages are untested. **No physical device yet**
+- Tested on: Android 14 emulator and a Teclast P50 tablet (Android 14), **with the system language set to Greek**.
+- Other system languages are untested.
 
 The buttons of other apps are found by their Greek labels or ids, so a different device language or an app update can break those commands.
 
@@ -105,7 +106,7 @@ The release build is signed with your computer's Android debug key. That is fine
 1. **Accessibility Service:** Settings → Accessibility → APA → ON. This is what runs APA, hears the power button wake, and presses buttons in other apps. APA declares itself an accessibility tool. For a sideloaded app you may first need "Allow restricted settings" (App info → ⋮)
 2. **Notification access:** Settings → Notification access → APA → ON. Only needed for `άνοιξε ειδοποιήσεις`
 
-**Then grant these permissions** (APA's own screen has a button that asks for all of them):
+**Then grant these permissions** (the **Fix** button under "Start here" on APA's screen asks for all of them):
 - ✅ Microphone
 - ✅ Contacts
 - ✅ Phone calls
@@ -118,20 +119,21 @@ The release build is signed with your computer's Android debug key. That is fine
 
 Install AnyDesk and its AD1 plugin, then follow AnyDesk's own setup list: switch the plugin on under Accessibility, allow display over other apps, and exempt both from battery optimization.
 
-## Settings
+## Setup Screen
 
-All settings are meant for the **caregiver** doing the setup, not the person who uses APA day to day. They are on APA's single screen, and every label is Greek.
+Meant for the **caregiver** doing the setup, not the person who uses APA day to day. It is in English for now; a Greek translation is planned.
 
-| Item | What it does |
+| Mark | Meaning |
 |---|---|
-| Status list | Says whether the assistant is running and which permissions are missing |
-| `Δώστε όλες τις άδειες` | Asks for every permission APA needs |
-| `Ρυθμίσεις εφαρμογής` | Opens the app's system page, for a permission that is refused |
-| `Ρυθμίσεις προσβασιμότητας` | Opens Accessibility settings to switch APA on |
-| `Επιλογή επαφής βοήθειας 1 / 2` | Picks the family helpers from the contacts. Help calls them in this order |
-| `Αφαίρεση επαφής βοήθειας 1 / 2` | Removes a helper |
+| ✅ | Setting confirmed |
+| ❌ | Can be fixed automatically: tap **Fix** (Android may ask you to confirm) |
+| ❔ | Should be checked or changed by hand: tap **How to** |
 
-**Set at least one helper**, otherwise the help call has nobody to ring.
+The cards are **Start here** (permissions, notification access), then critical settings, the help call, waking APA, other accessibility features, and single features. The **Help contact** card picks the person the help call rings. **Share report** sends a text report with no contacts or numbers, to wherever you choose.
+
+Android does not let apps read the system-wide "Mic access" switch. If APA cannot hear, check that first.
+
+**Set a help contact**, otherwise the help call has nobody to ring.
 
 ## Privacy and Safety
 

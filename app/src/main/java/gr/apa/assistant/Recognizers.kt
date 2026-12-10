@@ -14,6 +14,7 @@ import android.speech.SpeechRecognizer
 import android.util.Log
 import gr.apa.assistant.core.Support
 import gr.apa.assistant.core.bestGreek
+import gr.apa.assistant.core.tryOrder
 
 // Finds which recognition service takes Greek on this device, so no manufacturer's package is hardcoded.
 // The support lists are not always complete (the emulator's Speech Services lists no Greek yet still
@@ -24,10 +25,24 @@ object Recognizers {
         private set
     @Volatile var table: List<Support> = emptyList() // for the setup check and the share report
         private set
+    @Volatile var saved: String? = null // the service that last gave a result; kept across restarts
+        private set
     private var order: List<String> = emptyList() // services to try, best first
     private var index = 0
     private val main = Handler(Looper.getMainLooper())
     private const val WAIT_MS = 5_000L
+    private const val PREFS = "recognizers"
+    private const val KEY_WORKED = "worked"
+
+    // The service at the front of the order is the one the next listen uses.
+    fun current(): String? = order.getOrNull(index)
+
+    // Called after a listen gave a result: that service is tried first from now on.
+    fun worked(context: Context) {
+        val name = current() ?: return
+        saved = name
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_WORKED, name).apply()
+    }
 
     fun create(context: Context): SpeechRecognizer =
         order.getOrNull(index)?.let { SpeechRecognizer.createSpeechRecognizer(context, ComponentName.unflattenFromString(it)) }
@@ -47,6 +62,7 @@ object Recognizers {
         if (services.isEmpty()) return finish(services, emptyList(), "none installed")
         val default = Settings.Secure.getString(context.contentResolver, "voice_recognition_service")
         Log.i(TAG, "Recognizers found: $services default=$default")
+        saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKED, null)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "el-GR")
         val found = mutableListOf<Support>()
         var answered = 0
@@ -96,7 +112,7 @@ object Recognizers {
         greek = bestGreek(found)
         // A service that answered without Greek goes last; one that never answered is tried first.
         val refusers = found.filterNot { it.supported }.map { it.service }
-        order = (listOfNotNull(greek) + services.filterNot(refusers::contains) + refusers).distinct()
+        order = tryOrder(services, saved, greek, refusers)
         index = 0
         Log.i(TAG, "Greek recognizer: $greek, order=$order ($why)")
     }

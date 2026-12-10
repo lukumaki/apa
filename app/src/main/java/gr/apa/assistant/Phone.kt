@@ -27,7 +27,7 @@ import java.time.ZonedDateTime
 
 private const val MAX_MISSED = 5
 private const val PREFS = "apa"
-private const val GEMINI = "com.google.android.apps.bard"
+const val GEMINI = "com.google.android.apps.bard"
 const val TV = "gr.greektv.app"
 const val REMOTE = "com.anydesk.anydeskandroid"
 

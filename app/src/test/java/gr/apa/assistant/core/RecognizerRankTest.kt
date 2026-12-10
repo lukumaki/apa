@@ -32,3 +32,18 @@ class RecognizerRankTest {
         assertNull(bestGreek(listOf(s("default", default = true))))
     }
 }
+
+class TryOrderTest {
+    private val a = "aiai"
+    private val t = "tts"
+
+    @Test
+    fun `saved service goes first`() {
+        assertEquals(listOf(t, a), tryOrder(listOf(a, t), saved = t, listed = null, refusers = listOf(a)))
+    }
+
+    @Test
+    fun `refusers go last and a missing saved service is ignored`() {
+        assertEquals(listOf(t, a), tryOrder(listOf(a, t), saved = "gone", listed = null, refusers = listOf(a)))
+    }
+}
