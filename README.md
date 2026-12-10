@@ -191,6 +191,8 @@ Ideas to check. **None of this is built or agreed**, and none of these projects 
 | [OpenMinis](https://github.com/OpenMinis/OpenMinis) | An open source AI agent app across platforms (GPL-3.0 licence) | Can it work next to APA as a separate app? Its code cannot simply be copied into an MIT project |
 | [Comet](https://play.google.com/store/apps/details?id=ai.perplexity.comet) | Perplexity's AI browser for Android | Can a blind user drive it by voice, in Greek, with APA opening it? |
 
+**Custom launcher (idea, not built):** an optional full-screen home screen, switched on from the APA app and confirmed in Android. It is meant for devices whose screen is always on, plugged in or not: the user touches anywhere to start APA, with no need to double-press the power button. From another app, double-pressing power and saying `σταμάτα` still returns to the home screen.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Using an AI coding agent? Point it at [docs/AGENT_INSTALL.md](docs/AGENT_INSTALL.md).
