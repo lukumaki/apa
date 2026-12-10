@@ -4,7 +4,8 @@ import gr.apa.assistant.ava.Contact
 
 const val APA_OFF = "Ο βοηθός είναι κλειστός. Ζητήστε βοήθεια."
 
-const val HELPER_SLOTS = 2
+// One help contact: the person to call when help is needed.
+const val HELPER_SLOTS = 1
 
 // What to say about APA's health, null when all is well.
 fun healthWarning(serviceRunning: Boolean, missingPermissions: List<String>): String? =

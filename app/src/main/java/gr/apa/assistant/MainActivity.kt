@@ -56,10 +56,10 @@ class MainActivity : Activity() {
         page.addView(results)
         helperTexts = List(HELPER_SLOTS) { slot ->
             val shown = text()
-            button("Επιλογή επαφής βοήθειας ${slot + 1}") {
+            button("Επιλογή επαφής βοήθειας") {
                 open(Intent(Intent.ACTION_PICK, PhoneRow.CONTENT_URI), slot)
             }
-            button("Αφαίρεση επαφής βοήθειας ${slot + 1}") {
+            button("Αφαίρεση επαφής βοήθειας") {
                 phone.setHelperNumber(slot, null)
                 refresh()
             }
@@ -167,7 +167,7 @@ class MainActivity : Activity() {
         helperTexts.forEachIndexed { slot, view ->
             val number = phone.helperNumber(slot)
             val shown = number?.let { n -> phone.nameFor(n)?.let { "$it, $n" } ?: n } ?: "δεν έχει οριστεί"
-            view.text = "Επαφή βοήθειας ${slot + 1}: $shown"
+            view.text = "Επαφή βοήθειας: $shown"
         }
     }
 
