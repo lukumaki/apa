@@ -76,9 +76,14 @@ Android blocks accessibility for apps installed from a file. You have to try onc
 
 <img src="images/12-restricted-setting.png" width="300" alt="Restricted setting message with an OK button">
 
-**12. Go to Settings → Apps → APA.** Tap the **three dots** at the top right, then **Επιτρέπονται περιορισμένες ρυθμίσεις** (Allow restricted settings).
+**12. Go to Settings → Apps → APA.** This option is easy to miss:
 
-<img src="images/13-allow-restricted.png" width="300" alt="Menu item Allow restricted settings">
+1. Tap the **three dots ⋮** in the very top right corner.
+2. Tap **Επιτρέπονται περιορισμένες ρυθμίσεις** (Allow restricted settings).
+
+No three dots? Do step 11 first: they usually appear only after Android has blocked the setting once.
+
+<img src="images/13-allow-restricted.png" width="400" alt="Red circle 1 on the three dots at the top right, red box 2 on Allow restricted settings">
 
 **13. Go back to Settings → Accessibility → APA** and turn on the switch.
 
