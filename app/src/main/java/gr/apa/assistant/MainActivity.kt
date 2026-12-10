@@ -38,6 +38,7 @@ import gr.apa.assistant.core.Check
 import gr.apa.assistant.core.Facts
 import gr.apa.assistant.core.Group
 import gr.apa.assistant.core.Id
+import gr.apa.assistant.core.MENU
 import gr.apa.assistant.core.Status
 import gr.apa.assistant.core.checkSummary
 import gr.apa.assistant.core.checks
@@ -225,6 +226,9 @@ class MainActivity : Activity() {
         }))
         val (ready, open) = items.partition { it.state == Status.OK }
         open.forEach { row(card, it) }
+        if (group == Group.START) {
+            card.addView(styled("Κεντρικό μενού: οι φωνητικές εντολές", primary = false) { showMenu() }, spaced(dp(8)))
+        }
         if (ready.isEmpty()) return
         val shown = group in expanded
         card.addView(label("✅  Έτοιμα: ${ready.size}   ${if (shown) "▲ απόκρυψη" else "▼ εμφάνιση"}", color = GOOD).apply {
@@ -302,6 +306,12 @@ class MainActivity : Activity() {
         Id.LANGUAGE -> Intent(Settings.ACTION_LOCALE_SETTINGS)
         Id.AUTO_TIME -> Intent(Settings.ACTION_DATE_SETTINGS)
         Id.GREEK_VOICE, Id.HELPER, Id.GEMINI, Id.GREEK_TV -> null
+    }
+
+    private fun showMenu() {
+        // A single line break is only a spoken pause, not a new line on screen.
+        val onScreen = MENU.replace(Regex("(?<!\n)\n(?!\n)"), " ")
+        AlertDialog.Builder(this).setTitle("Κεντρικό μενού").setMessage(onScreen).setPositiveButton("Κλείσιμο", null).show()
     }
 
     private fun explain(id: Id) {

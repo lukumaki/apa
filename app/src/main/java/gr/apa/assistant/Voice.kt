@@ -18,6 +18,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import gr.apa.assistant.core.Event
 import gr.apa.assistant.core.TtsRetry
+import gr.apa.assistant.core.speechParts
 import java.util.Locale
 
 const val TAG = "APA"
@@ -112,7 +113,7 @@ class Voice(private val context: Context) {
     }
 
     private fun speak(id: String, text: String) {
-        if (ready == true && tts.speak(text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.SUCCESS) return
+        if (ready == true && queue(id, text)) return
         val step = retry.failed(id, starting = ready == null)
         if (step != TtsRetry.Step.GiveUp) {
             unspoken += id to text // queued before restart(), spoken by started()
@@ -122,6 +123,16 @@ class Voice(private val context: Context) {
         Log.e(TAG, "Cannot speak: no Greek voice or TTS engine")
         beep(ToneGenerator.TONE_PROP_NACK)
         main.postDelayed({ done(id) }, TONE_MS * 2L)
+    }
+
+    // Only the last part carries the id, so done() runs once, after everything was said.
+    private fun queue(id: String, text: String): Boolean {
+        val parts = speechParts(text)
+        return parts.withIndex().all { (i, part) ->
+            val last = i == parts.lastIndex
+            tts.speak(part.text, TextToSpeech.QUEUE_ADD, null, if (last) id else "$id.$i") == TextToSpeech.SUCCESS &&
+                (last || tts.playSilentUtterance(part.pauseAfterMs, TextToSpeech.QUEUE_ADD, "$id.$i.pause") == TextToSpeech.SUCCESS)
+        }
     }
 
     private fun done(id: String) {

@@ -304,6 +304,11 @@ class Dialog(
             }
         }
         Command.Time -> end("Η ώρα είναι ${spokenClock(now())}.")
+        // Listens again at once, so a command can follow without waking APA.
+        Command.Menu -> {
+            state = State.Command()
+            listOf(Effect.Say(MENU), Effect.Listen())
+        }
         Command.OpenAssistant -> end("Ανοίγω τον βοηθό.") + Effect.OpenAssistant
         Command.Tv -> {
             stationMisses = 0

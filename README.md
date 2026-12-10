@@ -4,7 +4,7 @@ An Android accessibility app that lets **blind, partially-sighted and elderly Gr
 
 Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, which **sends the recorded audio to Google**. APA includes no speech model of its own and downloads none. When there is no network it asks the recognizer to work offline, which depends on what the device has installed; on the test emulator voice commands did not work without a network.
 
-> **Status: version 1.3.1.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
+> **Status: version 1.4.1.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
 
 ## Download and Install
 
@@ -24,6 +24,7 @@ Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, 
 - **Assistant** - opens Gemini and starts Gemini Live
 - **Pause, Resume and Stop** - for TV and video, with `σταμάτα` always leading back to the home screen
 - **Remote Help** - opens AnyDesk, reads the connection number aloud and accepts the helper's connection by voice
+- **Voice Menu** - say `κεντρικό μενού` to hear the main commands; the same list opens as a popup on the setup screen
 - **Guided Setup Screen** - 25 checks grouped by importance, each with a **Fix** button or step-by-step instructions
 - **Self Check** - every 15 minutes APA checks itself and warns aloud if it is switched off or a permission is missing (a force-stopped app cannot)
 
@@ -39,6 +40,7 @@ Press power twice, wait for «Ακούω», then say:
 | `βοήθεια` / `θέλω βοήθεια` / `χρειάζομαι βοήθεια` | Call a family helper after a countdown |
 | `άνοιξε αναπάντητες` | Read out recent missed calls |
 | `άνοιξε ειδοποιήσεις` | Read out recent notifications |
+| `κεντρικό μενού` | Read out the main commands, with pauses, then listen for one |
 | `τι ώρα είναι` | Say the time |
 | `άνοιξε βοηθό` | Start Gemini Live |
 | `άνοιξε τηλεόραση`, then a station name | Open the TV app on «Αγαπημένα» and play that station |

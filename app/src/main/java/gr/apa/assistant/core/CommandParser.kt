@@ -13,6 +13,7 @@ sealed interface Command {
     data object MissedCalls : Command
     data object Notifications : Command
     data object Time : Command
+    data object Menu : Command // reads out the main commands
     data object OpenAssistant : Command
     data object Tv : Command
     data object RemoteHelp : Command
@@ -52,6 +53,7 @@ private val phrases: Map<String, Command> =
         words("άνοιξε αναπάντητες", "άνοιξε τις αναπάντητες").associateWith { Command.MissedCalls } +
         words("άνοιξε ειδοποιήσεις", "άνοιξε τις ειδοποιήσεις").associateWith { Command.Notifications } +
         words("τι ώρα είναι").associateWith { Command.Time } +
+        words("κεντρικό μενού").associateWith { Command.Menu } +
         words("άνοιξε βοηθό", "άνοιξε τον βοηθό", "άνοιξε το βοηθό", "άνοιξε βοηθώ").associateWith { Command.OpenAssistant } +
         words("άνοιξε τηλεόραση", "άνοιξε την τηλεόραση", "άνοιξε τη τηλεόραση").associateWith { Command.Tv } +
         words("άνοιξε απομακρυσμένη βοήθεια", "άνοιξε την απομακρυσμένη βοήθεια").associateWith { Command.RemoteHelp }
