@@ -61,7 +61,10 @@ class ApaService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private var voice: Voice? = null
     private val phone = Phone(this)
-    private val dialog = Dialog(ContactBook(phone::contacts), phone::missed, phone::helpers, notices = Notices::read)
+    private val dialog = Dialog(
+        ContactBook(phone::contacts), phone::missed, phone::helpers, notices = Notices::read,
+        seenUntil = phone::missedSeen, markSeen = phone::setMissedSeen,
+    )
     private var listening = false // a question is being asked or its answer awaited
     private var pendingAction: Effect? = null // dial, answer or reject that has not run yet
     private val watch = DialWatch()

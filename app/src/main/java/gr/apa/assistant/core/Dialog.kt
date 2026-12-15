@@ -4,7 +4,7 @@ import gr.apa.assistant.ava.Contact
 import java.time.ZonedDateTime
 
 data class Caller(val name: String?, val number: String)
-data class Missed(val who: Caller, val time: String)
+data class Missed(val who: Caller, val time: String, val date: Long = 0L) // date: epoch ms of the call
 data class Notice(val app: String, val text: String)
 
 sealed interface Event {
@@ -75,6 +75,8 @@ class Dialog(
     private val helpers: () -> List<Contact>,
     private val now: () -> ZonedDateTime = ZonedDateTime::now,
     private val notices: () -> List<Notice> = { emptyList() },
+    private val seenUntil: () -> Long = { -1L }, // newest missed call already read aloud (epoch ms)
+    private val markSeen: (Long) -> Unit = {},
 ) {
     private var state: State = State.Idle
     private var inCall = false
@@ -340,9 +342,14 @@ class Dialog(
         end("Δεν μπόρεσα να διαβάσω $what.")
     }
 
+    // Reads only the calls not read before; the newest one read is remembered.
     private fun readMissed(): List<Effect> {
-        val calls = missed()
-        if (calls.isEmpty()) return end("Δεν έχετε αναπάντητες κλήσεις.")
+        val all = missed()
+        if (all.isEmpty()) return end("Δεν έχετε αναπάντητες κλήσεις.")
+        val seen = seenUntil()
+        val calls = all.filter { it.date > seen }
+        if (calls.isEmpty()) return end("Δεν έχετε νέες αναπάντητες κλήσεις.")
+        markSeen(all.maxOf { it.date })
         state = State.Idle
         return calls.map { Effect.Say("Αναπάντητη κλήση από: ${spokenCaller(it.who)}, ${it.time}.") }
     }

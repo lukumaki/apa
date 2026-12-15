@@ -85,6 +85,17 @@ class DialogCallTest {
         assertTrue(dials(fx).isEmpty())
     }
 
+    @Test fun onlyNewMissedCallsAreReadAfterTheFirstTime() {
+        val calls = listOf(Missed(Caller(null, "1"), "10:15", 2000L), Missed(Caller(null, "2"), "11:20", 1000L))
+        var seen = 0L
+        val m = Dialog(book, { calls }, { emptyList() }, seenUntil = { seen }, markSeen = { seen = it })
+        m.on(Woke); val first = m.on(Heard("άνοιξε αναπάντητες"))
+        assertTrue(said(first).contains("10:15") && said(first).contains("11:20"))
+        assertEquals(2000L, seen)
+        m.on(Woke); val second = m.on(Heard("άνοιξε αναπάντητες"))
+        assertEquals("Δεν έχετε νέες αναπάντητες κλήσεις.", said(second))
+    }
+
     @Test fun unknownSpeechIsAskedAgainOnce() {
         val unknown = Heard("άνοιξε το youtube")
         for (second in listOf(unknown, HeardNothing)) {

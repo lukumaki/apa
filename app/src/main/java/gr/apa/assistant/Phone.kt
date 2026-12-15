@@ -92,7 +92,8 @@ class Phone(private val context: Context) {
             .take(MAX_MISSED)
             .map {
                 val number = it.getString(0).orEmpty()
-                Missed(Caller(nameFor(number), number), spokenTime(it.getLong(1), now))
+                val date = it.getLong(1)
+                Missed(Caller(nameFor(number), number), spokenTime(date, now), date)
             }
             .toList()
     }
@@ -168,6 +169,11 @@ class Phone(private val context: Context) {
     fun helperNumber(slot: Int): String? = prefs().getString("helper$slot", null)
 
     fun setHelperNumber(slot: Int, number: String?) = prefs().edit().putString("helper$slot", number).apply()
+
+    // Newest missed call already read aloud (epoch ms); 0 means none yet.
+    fun missedSeen(): Long = prefs().getLong("missedSeen", 0L)
+
+    fun setMissedSeen(date: Long) = prefs().edit().putLong("missedSeen", date).apply()
 
     fun helpers(): List<Contact> = helperContacts(List(HELPER_SLOTS, ::helperNumber), ::nameFor)
 
