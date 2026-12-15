@@ -190,6 +190,7 @@ Ideas to check. **None of this is built or agreed**, and none of these projects 
 | [Mobilerun](https://github.com/droidrun/mobilerun) | An LLM-agnostic agent that automates mobile devices from natural language commands (MIT licence) | Can APA hand it a spoken Greek request? What does it need to run, what does it cost, and what leaves the device? |
 | [OpenMinis](https://github.com/OpenMinis/OpenMinis) | An open source AI agent app across platforms (GPL-3.0 licence) | Can it work next to APA as a separate app? Its code cannot simply be copied into an MIT project |
 | [Comet](https://play.google.com/store/apps/details?id=ai.perplexity.comet) | Perplexity's AI browser for Android | Can a blind user drive it by voice, in Greek, with APA opening it? |
+| [Scrib](https://f-droid.org/packages/org.scrib.transcriber/) | Free on-device transcriber (GPL-3.0, F-Droid), with Greek-capable models and a live-audio contract, `org.opentranscribe.api` | Can it give offline Greek speech recognition on the tablet? How fast is one spoken command, and how much storage does the model need? Its code cannot be copied into an MIT project, so APA would only call it through the contract |
 
 **Custom launcher (idea, not built):** an optional full-screen home screen, switched on from the APA app and confirmed in Android. It is meant for devices whose screen is always on, plugged in or not: the user touches anywhere to start APA, with no need to double-press the power button. From another app, double-pressing power and saying `σταμάτα` still returns to the home screen.
 
