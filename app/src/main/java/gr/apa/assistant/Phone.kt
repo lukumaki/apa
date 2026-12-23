@@ -42,13 +42,17 @@ val NEEDED_PERMISSIONS = listOf(
     Manifest.permission.RECEIVE_SMS to "Λήψη SMS",
 )
 
+private val GREEK_WITH_CODE = Regex("30(2\\d{9}|69\\d{8}|[89]0\\d{8})")
+
 // Digits for the phone to dial, or null if the text is not a plain number. Service codes (* #), pauses (, ;) and
 // letters are refused: a spoken or stored name must never dial a code such as call forwarding.
 fun dialDigits(number: String): String? {
     val s = number.trim()
     if (s.any { it !in "+0123456789 -.()" } || s.count { it == '+' } > (if (s.startsWith("+")) 1 else 0)) return null
     val digits = s.filter { it.isDigit() }
-    return if (digits.length in 3..20) (if (s.startsWith("+")) "+" else "") + digits else null
+    // "30 210…" is Greece's code saved without the +; dialed without it, the network would not read it as one.
+    val plus = s.startsWith("+") || GREEK_WITH_CODE.matches(digits)
+    return if (digits.length in 3..20) (if (plus) "+" else "") + digits else null
 }
 
 // True if a stored contact number has the shape of a phone number. People keep ID numbers and PINs as contacts,

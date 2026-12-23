@@ -51,7 +51,10 @@ private const val NO_REQUEST = "Δεν μπόρεσα να αποδεχτώ σύ
 private val numberWords = listOf("ένα", "δύο", "τρία") // the choices parse() understands
 
 // A name like this often holds a note (ID, tax or insurance number, PIN) instead of a phone number.
-private val NOTE_WORDS = setOf("αμκα", "αφμ", "ικα", "πιν", "pin")
+private val NOTE_WORDS = listOf(
+    "αμκα", "αφμ", "ικα", "αδτ", "ταυτότητα", "πιν", "pin", "κωδικός", "κωδικοί", "password",
+    "λογαριασμός", "iban", "κάρτα", "μέγεθος", "γενέθλια",
+).map(::plain).toSet()
 
 // The number already has a phone shape; under a note-like name the number is read out before the answer.
 private fun confirmQuestion(c: Contact): String {

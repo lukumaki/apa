@@ -35,7 +35,8 @@ class DialogCallTest {
             d.on(Woke)
             return said(d.on(Heard("κάλεσε Γιάννη")))
         }
-        for (n in listOf("Γιάννης ΙΚΑ", "Γιάννης #ΑΜΚΑ", "πιν Γιάννης", "Γιάννης ΑΦΜ", "Γιάννης PIN"))
+        for (n in listOf("Γιάννης ΙΚΑ", "Γιάννης #ΑΜΚΑ", "πιν Γιάννης", "Γιάννης ΑΦΜ", "Γιάννης PIN",
+            "Γιάννης ΚΩΔΙΚΟΣ", "Γιάννης λογαριασμός", "Γιάννης ΜΕΓΕΘΟΣ", "Γιάννης γενέθλια"))
             assertTrue("$n -> ${ask(n)}", ask(n).contains("ίσως δεν είναι τηλέφωνο") && ask(n).contains("6 9 0 0"))
         ask("Γιάννης Νίκα").let { assertTrue(it, it.startsWith("Να καλέσω") && !it.contains("Προσοχή")) }
     }

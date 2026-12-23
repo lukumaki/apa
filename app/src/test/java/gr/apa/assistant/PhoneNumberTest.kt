@@ -13,6 +13,13 @@ class PhoneNumberTest {
         assertEquals("2101234567", dialDigits("(210) 123.4567"))
     }
 
+    @Test fun addsPlusToGreekCountryCode() {
+        assertEquals("+302101234567", dialDigits("30 210 123 4567"))
+        assertEquals("+306900000000", dialDigits("306900000000"))
+        assertEquals("3012345678", dialDigits("3012345678")) // not a Greek number after 30: left alone
+        assertTrue(isPhoneNumber("30 210 123 4567"))
+    }
+
     @Test fun acceptsPhoneShapes() {
         for (n in listOf("210 123 4567", "6900000000", "8011000000", "+44 20 7946 0000", "0030 2101234567", "112", "11888"))
             assertTrue(n, isPhoneNumber(n))
