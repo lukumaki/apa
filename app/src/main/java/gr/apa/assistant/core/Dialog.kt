@@ -50,6 +50,16 @@ private const val NO_REQUEST = "Δεν μπόρεσα να αποδεχτώ σύ
 
 private val numberWords = listOf("ένα", "δύο", "τρία") // the choices parse() understands
 
+// A name like this often holds a note (ID, tax or insurance number, PIN) instead of a phone number.
+private val NOTE_WORDS = setOf("αμκα", "αφμ", "ικα", "πιν", "pin")
+
+// The number already has a phone shape; under a note-like name the number is read out before the answer.
+private fun confirmQuestion(c: Contact): String {
+    val note = '#' in c.displayName || plain(c.displayName).split(" ").any { it in NOTE_WORDS }
+    val number = if (note) " Προσοχή, ίσως δεν είναι τηλέφωνο. Ο αριθμός είναι: ${spaceDigits(c.phoneNumber)}." else ""
+    return "Να καλέσω: ${c.displayName};$number Πείτε ναι ή όχι."
+}
+
 private sealed interface State {
     data object Idle : State
     // A question waiting for an answer; it is repeated once.
@@ -57,7 +67,7 @@ private sealed interface State {
     class Command : Pending("Δεν σας άκουσα. Πείτε ξανά.")
     // help: an offer of the next helper. rest: helpers still to offer after this call.
     class Confirm(val c: Contact, val rest: List<Contact> = emptyList(), val help: Boolean = false) :
-        Pending("Να καλέσω: ${c.displayName}; Πείτε ναι ή όχι.")
+        Pending(confirmQuestion(c))
     class Choose(val all: List<Contact>) : Pending(
         "Ποιον να καλέσω; " + all.indices.joinToString(" ") { "Πείτε ${numberWords[it]} για: ${all[it].displayName}." }
     )

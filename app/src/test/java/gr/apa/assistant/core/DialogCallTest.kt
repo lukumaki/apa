@@ -29,6 +29,17 @@ class DialogCallTest {
         assertTrue(d.on(Heard("ναι")).isEmpty()) // question is closed
     }
 
+    @Test fun noteLikeNameReadsTheNumberFirst() {
+        fun ask(name: String): String {
+            val d = Dialog(ContactBook { listOf(contact(name, "6900000000")) }, { emptyList() }, { emptyList() })
+            d.on(Woke)
+            return said(d.on(Heard("κάλεσε Γιάννη")))
+        }
+        for (n in listOf("Γιάννης ΙΚΑ", "Γιάννης #ΑΜΚΑ", "πιν Γιάννης", "Γιάννης ΑΦΜ", "Γιάννης PIN"))
+            assertTrue("$n -> ${ask(n)}", ask(n).contains("ίσως δεν είναι τηλέφωνο") && ask(n).contains("6 9 0 0"))
+        ask("Γιάννης Νίκα").let { assertTrue(it, it.startsWith("Να καλέσω") && !it.contains("Προσοχή")) }
+    }
+
     @Test fun noCancels() {
         d.on(Woke); d.on(Heard("κάλεσε Μαρία")); val no = d.on(Heard("όχι"))
         assertEquals(listOf<Effect>(Say("Ακυρώθηκε.")), no)

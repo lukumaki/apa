@@ -51,6 +51,14 @@ fun dialDigits(number: String): String? {
     return if (digits.length in 3..20) (if (s.startsWith("+")) "+" else "") + digits else null
 }
 
+// True if a stored contact number has the shape of a phone number. People keep ID numbers and PINs as contacts,
+// and those must never be offered for a call: Greek 10-digit (2, 69, 80, 90), international (+ or 00),
+// or a short service number (1xx, 1xxxx).
+// shortcut: 4-digit service numbers are refused, as they look like PINs; add them by exact value if needed.
+private val PHONE_SHAPE = Regex("2\\d{9}|69\\d{8}|[89]0\\d{8}|(\\+|00)\\d{8,15}|1\\d{2}|1\\d{4}")
+
+fun isPhoneNumber(number: String): Boolean = dialDigits(number)?.let(PHONE_SHAPE::matches) ?: false
+
 // Everything is read fresh on each request. Main thread only.
 // contacts() and missed() throw when they cannot read (SecurityException without permission):
 // an empty list means "none".
@@ -66,7 +74,7 @@ class Phone(private val context: Context) {
         generateSequence { if (rows.moveToNext()) rows else null }
             .mapNotNull {
                 val name = it.getString(1) ?: return@mapNotNull null
-                val number = it.getString(2) ?: return@mapNotNull null
+                val number = it.getString(2)?.takeIf(::isPhoneNumber) ?: return@mapNotNull null
                 it.getLong(0) to contact(name, number)
             }
             .distinctBy { it.first }

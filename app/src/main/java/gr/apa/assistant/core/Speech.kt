@@ -20,7 +20,7 @@ private val longNumber = Regex("\\d{4,}")
 private val link = Regex("(https?://|www\\.)\\S+", RegexOption.IGNORE_CASE)
 
 // Codes and numbers are read digit by digit.
-private fun spaceDigits(text: String) = longNumber.replace(text) { it.value.toList().joinToString(" ") }
+internal fun spaceDigits(text: String) = longNumber.replace(text) { it.value.toList().joinToString(" ") }
 
 fun spokenCaller(c: Caller): String =
     c.name?.ifBlank { null } ?: spaceDigits(c.number).ifBlank { "άγνωστος αριθμός" }
