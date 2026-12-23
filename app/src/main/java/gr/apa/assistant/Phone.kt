@@ -42,6 +42,15 @@ val NEEDED_PERMISSIONS = listOf(
     Manifest.permission.RECEIVE_SMS to "Λήψη SMS",
 )
 
+// Digits for the phone to dial, or null if the text is not a plain number. Service codes (* #), pauses (, ;) and
+// letters are refused: a spoken or stored name must never dial a code such as call forwarding.
+fun dialDigits(number: String): String? {
+    val s = number.trim()
+    if (s.any { it !in "+0123456789 -.()" } || s.count { it == '+' } > (if (s.startsWith("+")) 1 else 0)) return null
+    val digits = s.filter { it.isDigit() }
+    return if (digits.length in 3..20) (if (s.startsWith("+")) "+" else "") + digits else null
+}
+
 // Everything is read fresh on each request. Main thread only.
 // contacts() and missed() throw when they cannot read (SecurityException without permission):
 // an empty list means "none".
@@ -109,9 +118,12 @@ class Phone(private val context: Context) {
     }
 
     // true means Android took the request, not that the call connected.
-    fun dial(number: String): Boolean = number.isNotBlank() && act(Manifest.permission.CALL_PHONE) {
-        telecom().placeCall(Uri.fromParts("tel", number, null), null)
-        true
+    fun dial(number: String): Boolean {
+        val digits = dialDigits(number) ?: return false
+        return act(Manifest.permission.CALL_PHONE) {
+            telecom().placeCall(Uri.fromParts("tel", digits, null), null)
+            true
+        }
     }
 
     @Suppress("DEPRECATION")

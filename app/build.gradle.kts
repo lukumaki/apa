@@ -6,6 +6,7 @@ android {
     namespace = "gr.apa.assistant"
     compileSdk = 36
     testOptions { unitTests.isReturnDefaultValues = true }
+    buildFeatures { buildConfig = true } // BuildConfig.DEBUG gates Dlog
 
     // Lint's release check needs a download; builds here are offline.
     lint { checkReleaseBuilds = false }

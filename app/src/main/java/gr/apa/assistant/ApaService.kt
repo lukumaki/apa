@@ -76,7 +76,7 @@ class ApaService : AccessibilityService() {
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            Log.i(TAG, intent.action.orEmpty())
+            Dlog.i(TAG, intent.action.orEmpty())
             main.removeCallbacks(afterScreenOn)
             if (intent.action == Intent.ACTION_SCREEN_ON) {
                 screenOnAt = SystemClock.elapsedRealtime()
@@ -93,7 +93,7 @@ class ApaService : AccessibilityService() {
 
     // A call or SMS can light the screen too; its broadcast may come just before SCREEN_ON.
     private val afterScreenOn = Runnable {
-        if (phoneEventAt >= screenOnAt - 1000) Log.i(TAG, "No wake: screen lit by a call or SMS") else wake()
+        if (phoneEventAt >= screenOnAt - 1000) Dlog.i(TAG, "No wake: screen lit by a call or SMS") else wake()
     }
 
     private val sendWoke = Runnable { if (phase() != Phase.Active) handle(Event.Woke) }
@@ -110,9 +110,9 @@ class ApaService : AccessibilityService() {
                 !listening && voice?.speaking != true && !main.hasCallbacks(sendWoke)
             val starting = watch.starting
             val due = watch.check(SystemClock.elapsedRealtime(), now == Phase.Active, free)
-            if (starting && due == null && !watch.watching) Log.i(TAG, "Call started, audio mode $mode")
+            if (starting && due == null && !watch.watching) Dlog.i(TAG, "Call started, audio mode $mode")
             if (due != null) {
-                Log.i(TAG, "Ending a call that never started: $due")
+                Dlog.i(TAG, "Ending a call that never started: $due")
                 // Not through handle(): that drops an event without effects and treats it as a phone event.
                 val ended = dialog.on(Event.CallEnded)
                 run(if (due == DialWatch.Due.Report) listOf(Effect.Say(NOT_DONE)) + ended else ended)
@@ -184,7 +184,7 @@ class ApaService : AccessibilityService() {
             voice?.say("Δεν μπόρεσα να πατήσω το κουμπί της τηλεόρασης.") {}
         },
     ) {
-        Log.i(TAG, "TV button done: $wanted")
+        Dlog.i(TAG, "TV button done: $wanted")
         done()
     }
 
@@ -231,10 +231,10 @@ class ApaService : AccessibilityService() {
             },
             failed = {
                 val seen = rootOf(setOf(TV))?.let(::stations)?.map { it.text }
-                Log.w(TAG, "Station not found, on screen: $seen")
+                Dlog.w(TAG, "Station not found, on screen: $seen")
                 handle(Event.StationMissing(name))
             },
-            done = { Log.i(TAG, "Station pressed") },
+            done = { Dlog.i(TAG, "Station pressed") },
         )
     }
 
@@ -248,7 +248,7 @@ class ApaService : AccessibilityService() {
         val ok = byId("android:id/button1")
         // Labels of buttons only: the dialogs hold the caller's number.
         val seen = "${root.packageName}, children ${root.childCount}, button ${ok?.text}"
-        if (seen != acceptSeen) Log.i(TAG, "Accept sees: $seen".also { acceptSeen = seen })
+        if (seen != acceptSeen) Dlog.i(TAG, "Accept sees: $seen".also { acceptSeen = seen })
         if (root.packageName?.toString() == SYSTEM_UI) {
             // Only AnyDesk's request: another app may ask to record too.
             return byId("android:id/alertTitle")?.text?.contains("AnyDesk") == true && click(ok)
@@ -282,7 +282,7 @@ class ApaService : AccessibilityService() {
         registerReceiver(screen, filter, RECEIVER_NOT_EXPORTED)
         accessibilityButtonController.registerAccessibilityButtonCallback(button)
         instance = this
-        Log.i(TAG, "Service connected")
+        Dlog.i(TAG, "Service connected")
         Recognizers.discover(this)
         HealthJob.hush()
         HealthJob.schedule(this)
@@ -337,7 +337,7 @@ class ApaService : AccessibilityService() {
 
     private fun onCall(signal: CallTracker.Signal) {
         // The type only: Incoming holds the number.
-        Log.i(TAG, "Call signal ${signal::class.simpleName}")
+        Dlog.i(TAG, "Call signal ${signal::class.simpleName}")
         when (signal) {
             CallTracker.Signal.RingStarted -> {
                 phoneEventAt = SystemClock.elapsedRealtime()
@@ -365,23 +365,23 @@ class ApaService : AccessibilityService() {
 
     private fun wake() {
         if (pendingAction != null) {
-            Log.i(TAG, "No wake: phone action pending")
+            Dlog.i(TAG, "No wake: phone action pending")
             return
         }
         // Waking now would forget the next helper. Ringing still gets through.
         if (watch.starting && phase() == Phase.Idle) {
-            Log.i(TAG, "No wake: call starting")
+            Dlog.i(TAG, "No wake: call starting")
             return
         }
         if (dialog.helpCountdown) {
-            Log.i(TAG, "No wake: help countdown")
+            Dlog.i(TAG, "No wake: help countdown")
             return
         }
         if (phase() == Phase.Active) {
-            Log.i(TAG, "No wake: in a call")
+            Dlog.i(TAG, "No wake: in a call")
             return
         }
-        Log.i(TAG, "Wake")
+        Dlog.i(TAG, "Wake")
         cancelVoice()
         if (phase() == Phase.Idle) phone.pauseMedia() // so APA can hear over TV or video
         main.removeCallbacks(sendWoke)
@@ -467,7 +467,7 @@ class ApaService : AccessibilityService() {
                         Log.w(TAG, "Gemini Live button not found")
                         voice.say(NO_LIVE) {}
                     },
-                    done = { Log.i(TAG, "Gemini Live pressed") },
+                    done = { Dlog.i(TAG, "Gemini Live pressed") },
                 )
             }
             Effect.StopMedia -> {
@@ -525,7 +525,7 @@ class ApaService : AccessibilityService() {
                 }
                 if (rootOf(setOf(SYSTEM_UI)) == null && !phone.openRemote()) return failed()
                 onScreen(::pressAccept, failed, ACCEPT_TRIES) {
-                    Log.i(TAG, "Remote connection accepted")
+                    Dlog.i(TAG, "Remote connection accepted")
                     voice.say("Η σύνδεση έγινε.") {}
                 }
             }
@@ -586,7 +586,7 @@ class ApaService : AccessibilityService() {
             watch.drop() // the user is in the answered call
         }
         // The type only: a Dial holds the number.
-        Log.i(TAG, "Phone action ${action::class.simpleName}: ${if (done) "done" else "failed"}")
+        Dlog.i(TAG, "Phone action ${action::class.simpleName}: ${if (done) "done" else "failed"}")
         if (done) return null
         val (permission, what) = if (action is Effect.Dial) {
             Manifest.permission.CALL_PHONE to "τις τηλεφωνικές κλήσεις"

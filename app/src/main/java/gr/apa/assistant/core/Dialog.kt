@@ -351,7 +351,8 @@ class Dialog(
         if (calls.isEmpty()) return end("Δεν έχετε νέες αναπάντητες κλήσεις.")
         markSeen(all.maxOf { it.date })
         state = State.Idle
-        return calls.map { Effect.Say("Αναπάντητη κλήση από: ${spokenCaller(it.who)}, ${it.time}.") }
+        // sms: they are already marked as read, so one that is cut off must be said later.
+        return calls.map { Effect.Say("Αναπάντητη κλήση από: ${spokenCaller(it.who)}, ${it.time}.", sms = true) }
     }
 
     private fun readNotices(): List<Effect> {

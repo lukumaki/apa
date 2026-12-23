@@ -43,7 +43,7 @@ class HealthJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val service = ApaService.instance
         val missing = Phone(this).missingPermissions()
-        Log.i(TAG, "Health check: service running=${service != null}, missing=$missing")
+        Dlog.i(TAG, "Health check: service running=${service != null}, missing=$missing")
         val warning = healthWarning(service != null, missing) ?: return false
         // A running service speaks it itself: a second voice could be heard by its microphone.
         if (service != null) return false.also { service.warn(warning) }

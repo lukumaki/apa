@@ -11,7 +11,6 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.util.Log
 import gr.apa.assistant.core.Support
 import gr.apa.assistant.core.bestGreek
 import gr.apa.assistant.core.tryOrder
@@ -52,7 +51,7 @@ object Recognizers {
     fun rotate() {
         if (order.isEmpty()) return
         index = (index + 1) % order.size
-        Log.i(TAG, "Recognizer now ${order[index]}")
+        Dlog.i(TAG, "Recognizer now ${order[index]}")
     }
 
     // Asks each service about Greek. A service that never answers counts as not supporting it.
@@ -61,7 +60,7 @@ object Recognizers {
             .map { ComponentName(it.serviceInfo.packageName, it.serviceInfo.name).flattenToString() }
         if (services.isEmpty()) return finish(services, emptyList(), "none installed")
         val default = Settings.Secure.getString(context.contentResolver, "voice_recognition_service")
-        Log.i(TAG, "Recognizers found: $services default=$default")
+        Dlog.i(TAG, "Recognizers found: $services default=$default")
         saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_WORKED, null)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "el-GR")
         val found = mutableListOf<Support>()
@@ -69,7 +68,7 @@ object Recognizers {
         var finished = false
         fun answer(s: Support?, name: String, reason: String) {
             if (finished) return
-            Log.i(TAG, "Recognizer $name: $reason")
+            Dlog.i(TAG, "Recognizer $name: $reason")
             s?.let(found::add)
             answered++
             if (answered == services.size) {
@@ -114,6 +113,6 @@ object Recognizers {
         val refusers = found.filterNot { it.supported }.map { it.service }
         order = tryOrder(services, saved, greek, refusers)
         index = 0
-        Log.i(TAG, "Greek recognizer: $greek, order=$order ($why)")
+        Dlog.i(TAG, "Greek recognizer: $greek, order=$order ($why)")
     }
 }

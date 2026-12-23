@@ -85,6 +85,14 @@ class DialogCallTest {
         assertTrue(dials(fx).isEmpty())
     }
 
+    @Test fun missedCallsCutOffAreSaidLater() {
+        val m = dialog(listOf(Missed(Caller(null, "1"), "10:15", 2000L), Missed(Caller(null, "2"), "11:20", 1000L)))
+        m.on(Woke); val fx = m.on(Heard("άνοιξε αναπάντητες"))
+        m.hold(fx.filter { it is Say && it.sms }) // what the service does when speech is cancelled
+        val later = said(m.release())
+        assertTrue(later.contains("10:15") && later.contains("11:20"))
+    }
+
     @Test fun onlyNewMissedCallsAreReadAfterTheFirstTime() {
         val calls = listOf(Missed(Caller(null, "1"), "10:15", 2000L), Missed(Caller(null, "2"), "11:20", 1000L))
         var seen = 0L

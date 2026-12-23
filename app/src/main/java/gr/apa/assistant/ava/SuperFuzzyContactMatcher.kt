@@ -1,5 +1,6 @@
 // SuperFuzzyContactMatcher.kt
 package gr.apa.assistant.ava
+import gr.apa.assistant.Dlog
 
 import android.util.Log
 import kotlin.math.max
@@ -117,13 +118,13 @@ object SuperFuzzyContactMatcher {
             return null
         }
 
-        Log.d(TAG, "=== MATCHING START ===")
-        Log.d(TAG, "Raw transcription: '$transcription'")
-        Log.d(TAG, "Total contacts: ${contacts.size}")
+        Dlog.d(TAG, "=== MATCHING START ===")
+        Dlog.d(TAG, "Raw transcription: '$transcription'")
+        Dlog.d(TAG, "Total contacts: ${contacts.size}")
 
         // Step 1: Clean transcription (removes ��, normalizes phonetically)
         val cleaned = cleanTranscription(transcription)
-        Log.d(TAG, "After cleaning: '$cleaned'")
+        Dlog.d(TAG, "After cleaning: '$cleaned'")
 
         // Step 2: Detect intent and strip command
         val (intent, stripped) = detectAndStripIntent(cleaned)
@@ -134,12 +135,12 @@ object SuperFuzzyContactMatcher {
         }
 
         if (intent != Intent.CALL) {
-            Log.w(TAG, "Non-CALL intent detected: $intent - aborting contact match")
+            Dlog.w(TAG, "Non-CALL intent detected: $intent - aborting contact match")
             return null
         }
 
-        Log.d(TAG, "Intent detected: $intent")
-        Log.d(TAG, "After intent stripping: '$stripped'")
+        Dlog.d(TAG, "Intent detected: $intent")
+        Dlog.d(TAG, "After intent stripping: '$stripped'")
 
         if (stripped.isBlank()) {
             Log.w(TAG, "No contact name after intent stripping")
@@ -149,17 +150,17 @@ object SuperFuzzyContactMatcher {
         // Step 3: Tokenize and merge (creates bigrams for compound names)
         val originalTokens = stripped.split(" ").filter { it.isNotEmpty() }
         val mergedTokens = mergeTokens(originalTokens)
-        Log.d(TAG, "Original tokens: $originalTokens")
-        Log.d(TAG, "Merged tokens: $mergedTokens")
+        Dlog.d(TAG, "Original tokens: $originalTokens")
+        Dlog.d(TAG, "Merged tokens: $mergedTokens")
 
         // Step 4: Score all contacts (only log scores > 0.5)
-        Log.d(TAG, "=== SCORING CONTACTS ===")
+        Dlog.d(TAG, "=== SCORING CONTACTS ===")
         val scored = contacts.map { contact ->
             val (score, breakdown) = matchContact(originalTokens, mergedTokens, contact)
 
             // Only log scores above threshold
             if (score > 0.250) {
-                Log.d(TAG, "  '${contact.displayName}' -> ${String.format("%.3f", score)} | $breakdown")
+                Dlog.d(TAG, "  '${contact.displayName}' -> ${String.format("%.3f", score)} | $breakdown")
             }
 
             MatchResult(
@@ -178,9 +179,9 @@ object SuperFuzzyContactMatcher {
             .sortedByDescending { it.confidence }
 
         // Show top 5 matches
-        Log.d(TAG, "=== TOP 5 MATCHES (after deduplication) ===")
+        Dlog.d(TAG, "=== TOP 5 MATCHES (after deduplication) ===")
         deduplicated.take(5).forEachIndexed { index, result ->
-            Log.d(TAG, "${index + 1}. '${result.contact.displayName}' = ${String.format("%.3f", result.confidence)}")
+            Dlog.d(TAG, "${index + 1}. '${result.contact.displayName}' = ${String.format("%.3f", result.confidence)}")
         }
 
         val best = deduplicated[0]
@@ -188,7 +189,7 @@ object SuperFuzzyContactMatcher {
 
         // Step 6: Check minimum confidence threshold
         if (best.confidence < MIN_CONFIDENCE) {
-            Log.i(TAG, "REJECTED: Best match '${best.contact.displayName}' has score ${String.format("%.3f", best.confidence)} < threshold $MIN_CONFIDENCE")
+            Dlog.i(TAG, "REJECTED: Best match '${best.contact.displayName}' has score ${String.format("%.3f", best.confidence)} < threshold $MIN_CONFIDENCE")
             return null
         }
 
@@ -196,7 +197,7 @@ object SuperFuzzyContactMatcher {
         if (second != null) {
             val gap = best.confidence - second.confidence
             if (gap < MIN_CONFIDENCE_GAP) {
-                Log.i(TAG, "AMBIGUOUS: '${best.contact.displayName}' (${String.format("%.3f", best.confidence)}) vs '${second.contact.displayName}' (${String.format("%.3f", second.confidence)}), gap ${String.format("%.3f", gap)} < $MIN_CONFIDENCE_GAP")
+                Dlog.i(TAG, "AMBIGUOUS: '${best.contact.displayName}' (${String.format("%.3f", best.confidence)}) vs '${second.contact.displayName}' (${String.format("%.3f", second.confidence)}), gap ${String.format("%.3f", gap)} < $MIN_CONFIDENCE_GAP")
 
                 // Store ambiguous candidates for debugging
                 lastAmbiguousCandidates = deduplicated.take(3)
@@ -205,9 +206,9 @@ object SuperFuzzyContactMatcher {
             }
         }
 
-        Log.i(TAG, "✓ MATCHED: '${best.contact.displayName}' with confidence ${String.format("%.3f", best.confidence)}")
-        Log.d(TAG, "Breakdown: ${best.breakdown}")
-        Log.d(TAG, "=== MATCHING END ===")
+        Dlog.i(TAG, "✓ MATCHED: '${best.contact.displayName}' with confidence ${String.format("%.3f", best.confidence)}")
+        Dlog.d(TAG, "Breakdown: ${best.breakdown}")
+        Dlog.d(TAG, "=== MATCHING END ===")
 
         return best
     }
@@ -241,7 +242,7 @@ object SuperFuzzyContactMatcher {
                 similarity(word, pattern) >= INTENT_SIMILARITY_THRESHOLD
             }
             if (isFlashlight) {
-                Log.d(TAG, "Flashlight intent detected: '$word'")
+                Dlog.d(TAG, "Flashlight intent detected: '$word'")
                 return Pair(Intent.FLASHLIGHT, "")
             }
 
@@ -250,7 +251,7 @@ object SuperFuzzyContactMatcher {
                 similarity(word, pattern) >= INTENT_SIMILARITY_THRESHOLD
             }
             if (isRadio) {
-                Log.d(TAG, "Radio intent detected: '$word'")
+                Dlog.d(TAG, "Radio intent detected: '$word'")
                 return Pair(Intent.RADIO, "")
             }
 
@@ -259,26 +260,26 @@ object SuperFuzzyContactMatcher {
                 similarity(word, pattern) >= INTENT_SIMILARITY_THRESHOLD
             }
             if (isMissedCalls) {
-                Log.d(TAG, "Missed calls intent detected: '$word'")
+                Dlog.d(TAG, "Missed calls intent detected: '$word'")
                 return Pair(Intent.MISSED_CALLS, "")
             }
 
             // STEP 1b: Try boundary detection for single merged word (e.g., "κλισιξα")
             val boundaryResult = tryBoundaryDetection(text)
             if (boundaryResult != null) {
-                Log.d(TAG, "Call intent detected via boundary in single word: '$text'")
+                Dlog.d(TAG, "Call intent detected via boundary in single word: '$text'")
                 return boundaryResult
             }
 
             // Single word with no special command = reject
-            Log.d(TAG, "Single word with no recognized intent")
+            Dlog.d(TAG, "Single word with no recognized intent")
             return Pair(null, text)
         }
 
         // STEP 2: Try boundary detection for CALL (handles merged/garbled κλήση)
         val boundaryResult = tryBoundaryDetection(text)
         if (boundaryResult != null) {
-            Log.d(TAG, "Call intent detected via boundary detection")
+            Dlog.d(TAG, "Call intent detected via boundary detection")
             return boundaryResult
         }
 
@@ -291,7 +292,7 @@ object SuperFuzzyContactMatcher {
         }
 
         if (firstMatch) {
-            Log.d(TAG, "Call intent detected in first token: '$firstToken'")
+            Dlog.d(TAG, "Call intent detected in first token: '$firstToken'")
             val remaining = tokens.drop(1).joinToString(" ")
             return Pair(Intent.CALL, remaining)
         }
@@ -304,7 +305,7 @@ object SuperFuzzyContactMatcher {
             }
 
             if (combinedMatch) {
-                Log.d(TAG, "Call intent detected in first two tokens: '$firstTwo'")
+                Dlog.d(TAG, "Call intent detected in first two tokens: '$firstTwo'")
                 val remaining = tokens.drop(2).joinToString(" ")
                 return Pair(Intent.CALL, remaining)
             }
@@ -315,7 +316,7 @@ object SuperFuzzyContactMatcher {
             similarity(combined, pattern) >= INTENT_SIMILARITY_THRESHOLD
         }
         if (isCombinedRadio) {
-            Log.d(TAG, "Radio intent detected in combined tokens: '$combined'")
+            Dlog.d(TAG, "Radio intent detected in combined tokens: '$combined'")
             return Pair(Intent.RADIO, "")
         }
 
@@ -324,18 +325,18 @@ object SuperFuzzyContactMatcher {
             similarity(combined, pattern) >= INTENT_SIMILARITY_THRESHOLD
         }
         if (isCombinedMissedCalls) {
-            Log.d(TAG, "Missed calls intent detected in combined tokens: '$combined'")
+            Dlog.d(TAG, "Missed calls intent detected in combined tokens: '$combined'")
             return Pair(Intent.MISSED_CALLS, "")
         }
 
         // STEP 4: Multi-word fallback (assume CALL if 2+ words but no pattern match)
         if (tokens.size >= 2) {
-            Log.d(TAG, "No pattern match, but 2+ words - assuming CALL intent, stripping '${tokens[0]}'")
+            Dlog.d(TAG, "No pattern match, but 2+ words - assuming CALL intent, stripping '${tokens[0]}'")
             val remaining = tokens.drop(1).joinToString(" ")
             return Pair(Intent.CALL, remaining)
         }
 
-        Log.d(TAG, "No intent detected")
+        Dlog.d(TAG, "No intent detected")
         return Pair(null, text)
     }
 
@@ -373,7 +374,7 @@ object SuperFuzzyContactMatcher {
                     text.length
                 }
                 val remaining = text.substring(cutAfterOriginal).trim()
-                Log.d(TAG, "Boundary detection: found 'ισαι' at $isaiIdx, remaining: '$remaining'")
+                Dlog.d(TAG, "Boundary detection: found 'ισαι' at $isaiIdx, remaining: '$remaining'")
                 return Pair(Intent.CALL, remaining)
             }
         }
@@ -390,7 +391,7 @@ object SuperFuzzyContactMatcher {
                     text.length
                 }
                 val remaining = text.substring(cutAfterOriginal).trim()
-                Log.d(TAG, "Boundary detection: found 'ισι' at $isiIdx, remaining: '$remaining'")
+                Dlog.d(TAG, "Boundary detection: found 'ισι' at $isiIdx, remaining: '$remaining'")
                 return Pair(Intent.CALL, remaining)
             }
         }
@@ -407,7 +408,7 @@ object SuperFuzzyContactMatcher {
                     text.length
                 }
                 val remaining = text.substring(cutAfterOriginal).trim()
-                Log.d(TAG, "Boundary detection: found 'ισε' at $iseIdx, remaining: '$remaining'")
+                Dlog.d(TAG, "Boundary detection: found 'ισε' at $iseIdx, remaining: '$remaining'")
                 return Pair(Intent.CALL, remaining)
             }
         }

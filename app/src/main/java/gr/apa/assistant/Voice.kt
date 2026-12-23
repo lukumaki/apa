@@ -69,7 +69,7 @@ class Voice(private val context: Context) {
         val mine = engine
         val language = if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.forLanguageTag("el-GR")) else null
         ready = language != null && language >= TextToSpeech.LANG_AVAILABLE
-        Log.i(TAG, "TTS init status=$status el-GR=$language ready=$ready")
+        Dlog.i(TAG, "TTS init status=$status el-GR=$language ready=$ready")
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String) {}
             override fun onDone(id: String) {
@@ -92,7 +92,7 @@ class Voice(private val context: Context) {
     }
 
     fun say(text: String, then: () -> Unit) {
-        Log.i(TAG, "Say: ${text.replace(Regex("\\d"), "#")}") // numbers and codes stay out of the log
+        Dlog.i(TAG, "Say: ${text.replace(Regex("\\d"), "#")}") // numbers and codes stay out of the log
         val id = (nextId++).toString()
         val queuedUntil = if (after.isEmpty()) 0 else speechDeadline
         speechDeadline = maxOf(SystemClock.uptimeMillis(), queuedUntil) + SPEECH_BASE_MS + SPEECH_CHAR_MS * text.length
@@ -163,7 +163,7 @@ class Voice(private val context: Context) {
 
         fun finish(text: String?, failed: Boolean = false) {
             if (finished || mine != generation) {
-                Log.i(TAG, "Dropped result of an old listen")
+                Dlog.i(TAG, "Dropped result of an old listen")
                 return
             }
             finished = true
@@ -199,7 +199,7 @@ class Voice(private val context: Context) {
         }
         val listener = object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
-                Log.i(TAG, "Recognizer ready for speech")
+                Dlog.i(TAG, "Recognizer ready for speech")
                 if (finished || mine != generation) return
                 heardReady = true
                 clock.removeCallbacks(expire)
@@ -213,7 +213,7 @@ class Voice(private val context: Context) {
             override fun onResults(results: Bundle?) {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()?.ifBlank { null }
-                Log.i(TAG, "Recognizer result: $text")
+                Dlog.i(TAG, "Recognizer result: $text")
                 if (text != null) Recognizers.worked(context)
                 finish(text)
             }
@@ -258,7 +258,7 @@ class Voice(private val context: Context) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "el-GR")
         if (!online()) intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-        Log.i(TAG, "Listening start, ${timeoutMs} ms, online=${online()}")
+        Dlog.i(TAG, "Listening start, ${timeoutMs} ms, online=${online()}")
         recognizer = Recognizers.create(context).apply {
             setRecognitionListener(listener)
             startListening(intent)
@@ -278,7 +278,7 @@ class Voice(private val context: Context) {
         unspoken.clear()
         retry.clear()
         tts.stop()
-        if (recognizer != null) Log.i(TAG, "Listening cancelled")
+        if (recognizer != null) Dlog.i(TAG, "Listening cancelled")
         release()
     }
 
