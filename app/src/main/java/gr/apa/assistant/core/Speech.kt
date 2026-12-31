@@ -10,6 +10,10 @@ private val dayAndClock = DateTimeFormatter.ofPattern("d MMMM, HH:mm", Locale.fo
 
 fun spokenClock(now: ZonedDateTime): String = now.format(clock)
 
+private val today = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("el-GR"))
+
+fun spokenDay(now: ZonedDateTime): String = now.format(today)
+
 // The date is said only when it is not today.
 fun spokenTime(millis: Long, now: ZonedDateTime): String {
     val then = Instant.ofEpochMilli(millis).atZone(now.zone)
@@ -25,10 +29,15 @@ internal fun spaceDigits(text: String) = longNumber.replace(text) { it.value.toL
 fun spokenCaller(c: Caller): String =
     c.name?.ifBlank { null } ?: spaceDigits(c.number).ifBlank { "άγνωστος αριθμός" }
 
+private val DIGIT_WORDS = listOf("μηδέν", "ένα", "δύο", "τρία", "τέσσερα", "πέντε", "έξι", "επτά", "οκτώ", "εννέα")
+
 // The remote help number as shown, group by group. Null if it is not a number.
+// In words: the voice read two spaced figures as a day and month.
 fun spokenRemoteId(shown: String): String? {
     if (shown.count { it.isDigit() } < 9 || shown.any { !it.isDigit() && !it.isWhitespace() }) return null
-    val said = shown.trim().split(Regex("\\s+")).joinToString(", ") { it.toList().joinToString(" ") }
+    val said = shown.trim().split(Regex("\\s+")).joinToString(", ") { group ->
+        group.map { DIGIT_WORDS[it.digitToInt()] }.joinToString(" ")
+    }
     return "Ο αριθμός σύνδεσης είναι: $said."
 }
 

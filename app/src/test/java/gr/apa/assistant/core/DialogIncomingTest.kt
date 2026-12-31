@@ -33,7 +33,7 @@ class DialogIncomingTest {
 
     @Test fun incomingAnswerOrReject() {
         val q = d.on(maria)
-        assertEquals("Σας καλεί: Μαρία. Να απαντήσω;", said(q)); assertTrue(q.last() is Effect.Listen)
+        assertEquals("Σε καλεί: Μαρία. Να απαντήσω;", said(q)); assertTrue(q.last() is Effect.Listen)
         assertTrue(Effect.Answer in d.on(Heard("ναι")))
         d.on(CallEnded); d.on(maria)
         val no = d.on(Heard("όχι"))
@@ -103,7 +103,7 @@ class DialogIncomingTest {
 
     @Test fun helpDialsAfterSilence() {
         val q = d.on(Heard("βοήθεια"))
-        assertEquals(listOf(Say("Καλώ Νίκος Πρώτος σε τρία δευτερόλεπτα. Πείτε σταμάτα για ακύρωση."), Effect.Listen(3000)), q)
+        assertEquals(listOf(Say("Κατάλαβα πως θες να καλέσω βοήθεια. Θα καλέσω: Νίκος Πρώτος.\nΑν έγινε κατά λάθος, πες σταμάτα μετά το «Ακούω».\nΈχεις τέσσερα δευτερόλεπτα, αλλιώς θα πραγματοποιήσω την κλήση."), Effect.Listen(HELP_WAIT_MS)), q)
         val fx = d.on(HeardNothing)
         assertEquals(listOf(Effect.Dial("7")), dials(fx)); assertTrue(said(fx).isNotEmpty())
     }
@@ -134,7 +134,7 @@ class DialogIncomingTest {
     @Test fun helpAsksAgainOnceWhenListeningFails() {
         d.on(Heard("βοήθεια"))
         val retry = d.on(ListenFailed)
-        assertEquals(Effect.Listen(3000), retry.last())
+        assertEquals(Effect.Listen(HELP_WAIT_MS), retry.last())
         assertTrue(dials(retry).isEmpty()); assertTrue(d.helpCountdown)
     }
 
@@ -150,7 +150,7 @@ class DialogIncomingTest {
         assertEquals(listOf(Effect.Dial("7")), dials(d.on(Heard("ναι"))))
         place(); d.on(CallEnded); d.on(Heard("όχι"))
         d.on(Woke) // from a fresh command too
-        assertEquals(Effect.Listen(3000), d.on(Heard("βοήθεια")).last())
+        assertEquals(Effect.Listen(HELP_WAIT_MS), d.on(Heard("βοήθεια")).last())
     }
 
     @Test fun helpOffersNext() {
@@ -187,7 +187,7 @@ class DialogIncomingTest {
         for (before in listOf(emptyList(), listOf(Heard("σταμάτα")))) {
             val r = dialog(); r.on(maria); before.forEach { r.on(it) }; r.on(sms)
             val q = r.on(Heard("βοήθεια"))
-            assertTrue(Effect.Reject !in q); assertEquals(Effect.Listen(3000), q.last()); assertTrue(smsSaid !in q)
+            assertTrue(Effect.Reject !in q); assertEquals(Effect.Listen(HELP_WAIT_MS), q.last()); assertTrue(smsSaid !in q)
             assertEquals(listOf(Effect.Dial("7")), dials(r.on(HeardNothing)))
             val instead = r.insteadOfDial(true)!!
             assertEquals(Effect.Answer, instead.last()); assertTrue(dials(instead).isEmpty())
@@ -223,7 +223,7 @@ class DialogIncomingTest {
                 r.on(Heard("βοήθεια"))
                 if (!ringFirst) r.on(maria)
                 val fx = r.on(Heard(word))
-                assertTrue(said(fx).contains("Σας καλεί")); assertTrue(dials(fx).isEmpty()); assertTrue(Effect.Answer !in fx)
+                assertTrue(said(fx).contains("Σε καλεί")); assertTrue(dials(fx).isEmpty()); assertTrue(Effect.Answer !in fx)
                 assertTrue(Effect.Answer in r.on(Heard("ναι")))
                 r.actionRun()
                 assertTrue(r.on(CallEnded).isEmpty()) // help is off: no helper offered
@@ -269,7 +269,7 @@ class DialogIncomingTest {
                 val r = dialog(); r.on(Heard("βοήθεια")); r.on(HeardNothing); place(r)
                 if (offered) r.on(CallEnded)
                 val q = r.on(maria)
-                assertTrue(said(q).contains("Σας καλεί"))
+                assertTrue(said(q).contains("Σε καλεί"))
                 answers.forEach { r.on(it); r.actionRun() }
                 assertTrue("$answers $offered", said(r.on(CallEnded)).contains("Να καλέσω: Ελένη Δεύτερη"))
             }
@@ -303,7 +303,7 @@ class DialogIncomingTest {
     @Test fun helpWithoutHelperDuringRingAsksAboutTheRing() {
         val none = dialog(*emptyArray()); none.on(maria)
         val fx = none.on(Heard("βοήθεια"))
-        assertTrue(said(fx).contains("Δεν έχει οριστεί")); assertTrue(said(fx).contains("Σας καλεί"))
+        assertTrue(said(fx).contains("Δεν έχει οριστεί")); assertTrue(said(fx).contains("Σε καλεί"))
         assertTrue(Effect.Reject !in fx)
     }
 
@@ -366,7 +366,7 @@ class DialogIncomingTest {
         assertTrue(!d.helpPending)
         assertEquals(emptyList<Effect>(), d.insteadOfDial(true))
         val fx = d.on(maria)
-        assertEquals(Say(NOT_DONE), fx.first()); assertTrue(said(fx).contains("Σας καλεί"))
+        assertEquals(Say(NOT_DONE), fx.first()); assertTrue(said(fx).contains("Σε καλεί"))
         assertTrue(Effect.Answer !in fx)
         assertTrue(Say(NOT_DONE) !in d.on(CallEnded))
     }

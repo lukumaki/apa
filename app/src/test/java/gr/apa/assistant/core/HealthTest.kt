@@ -8,7 +8,7 @@ class HealthTest {
     @Test fun runningWithAllPermissionsSaysNothing() = assertNull(healthWarning(true, emptyList()))
 
     @Test fun stoppedServiceOrMissingPermissionWarns() {
-        val text = "Ο βοηθός είναι κλειστός. Ζητήστε βοήθεια."
+        val text = "Ο βοηθός είναι κλειστός. Ζήτα βοήθεια."
         assertEquals(text, healthWarning(false, emptyList()))
         assertEquals(text, healthWarning(true, listOf("android.permission.READ_CALL_LOG")))
     }

@@ -9,6 +9,7 @@ import android.database.Cursor
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
+import android.os.PowerManager
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract.CommonDataKinds
 import android.provider.ContactsContract.PhoneLookup
@@ -20,7 +21,9 @@ import gr.apa.assistant.ava.Contact
 import gr.apa.assistant.core.Caller
 import gr.apa.assistant.core.HELPER_SLOTS
 import gr.apa.assistant.core.Missed
+import gr.apa.assistant.core.PhoneRow
 import gr.apa.assistant.core.contact
+import gr.apa.assistant.core.grouped
 import gr.apa.assistant.core.helperContacts
 import gr.apa.assistant.core.spokenTime
 import java.time.ZonedDateTime
@@ -67,23 +70,24 @@ fun isPhoneNumber(number: String): Boolean = dialDigits(number)?.let(PHONE_SHAPE
 // contacts() and missed() throw when they cannot read (SecurityException without permission):
 // an empty list means "none".
 class Phone(private val context: Context) {
-    // shortcut: one number per contact (the default one, else the oldest); offer a choice if the user needs it.
+    // Default number first, else the oldest.
     fun contacts(): List<Contact> = read(
         Manifest.permission.READ_CONTACTS,
         CommonDataKinds.Phone.CONTENT_URI,
-        arrayOf(CommonDataKinds.Phone.CONTACT_ID, CommonDataKinds.Phone.DISPLAY_NAME, CommonDataKinds.Phone.NUMBER),
+        arrayOf(
+            CommonDataKinds.Phone.CONTACT_ID, CommonDataKinds.Phone.DISPLAY_NAME,
+            CommonDataKinds.Phone.NUMBER, CommonDataKinds.Phone.TYPE,
+        ),
         null,
         "${CommonDataKinds.Phone.IS_SUPER_PRIMARY} DESC, ${CommonDataKinds.Phone.IS_PRIMARY} DESC, ${CommonDataKinds.Phone._ID}",
     ) { rows ->
-        generateSequence { if (rows.moveToNext()) rows else null }
+        grouped(generateSequence { if (rows.moveToNext()) rows else null }
             .mapNotNull {
                 val name = it.getString(1) ?: return@mapNotNull null
                 val number = it.getString(2)?.takeIf(::isPhoneNumber) ?: return@mapNotNull null
-                it.getLong(0) to contact(name, number)
+                PhoneRow(it.getLong(0), name, number, it.getInt(3))
             }
-            .distinctBy { it.first }
-            .map { it.second }
-            .toList()
+            .toList())
     }
 
     // null also without permission: the number is then spoken instead.
@@ -137,6 +141,21 @@ class Phone(private val context: Context) {
             true
         }
     }
+
+    // Android will not place these for APA: it opens the dialer with the number instead.
+    fun isEmergency(number: String): Boolean = try {
+        context.getSystemService(TelephonyManager::class.java).isEmergencyNumber(number)
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Cannot check for an emergency number: ${e.javaClass.simpleName}")
+        false
+    }
+
+    fun dialer(): String? = telecom().systemDialerPackage
+
+    @Suppress("DEPRECATION") // the only way for a service to turn the screen on
+    fun wakeScreen() = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "apa:emergency")
+        .acquire(20_000)
 
     @Suppress("DEPRECATION")
     @SuppressLint("MissingPermission")

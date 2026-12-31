@@ -113,14 +113,14 @@ class DialogCallTest {
         assertTrue(said(first).contains("10:15") && said(first).contains("11:20"))
         assertEquals(2000L, seen)
         m.on(Woke); val second = m.on(Heard("άνοιξε αναπάντητες"))
-        assertEquals("Δεν έχετε νέες αναπάντητες κλήσεις.", said(second))
+        assertEquals("Δεν έχεις νέες αναπάντητες κλήσεις.", said(second))
     }
 
     @Test fun unknownSpeechIsAskedAgainOnce() {
         val unknown = Heard("άνοιξε το youtube")
         for (second in listOf(unknown, HeardNothing)) {
             d.on(Woke); val first = d.on(unknown)
-            assertEquals("Αυτό δεν μπορώ να το κάνω ακόμη. Πείτε ξανά.", said(first)); assertTrue(asks(first))
+            assertEquals("Αυτό δεν μπορώ να το κάνω ακόμη. Πες κάτι άλλο.", said(first)); assertTrue(asks(first))
             assertEquals(listOf<Effect>(Say("Ακυρώθηκε.")), d.on(second))
             assertTrue(d.on(Heard("κάλεσε Μαρία")).isEmpty())
         }

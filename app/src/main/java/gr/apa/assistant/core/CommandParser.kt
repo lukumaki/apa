@@ -2,7 +2,13 @@ package gr.apa.assistant.core
 
 import java.text.Normalizer
 
+// Saved as contacts under these names; the number is used if the contact is missing.
+enum class Service(val contactName: String, val number: String) {
+    Police("Αστυνομία", "100"), Fire("Πυροσβεστική", "199"), Ambulance("Ασθενοφόρο", "166")
+}
+
 sealed interface Command {
+    data class Emergency(val service: Service) : Command
     data class Call(val name: String) : Command
     data object Help : Command
     data object Stop : Command
@@ -39,6 +45,9 @@ private val fixed: Map<String, Command> = buildMap {
     add(Command.No, "όχι", "άκυρο")
     add(Command.Stop, "σταμάτα")
     add(Command.Help, "βοήθεια")
+    add(Command.Emergency(Service.Police), "αστυνομία")
+    add(Command.Emergency(Service.Fire), "φωτιά", "πυροσβεστική")
+    add(Command.Emergency(Service.Ambulance), "ασθενοφόρο")
     add(Command.Repeat, "επανάληψη")
     add(Command.Connect, "σύνδεση")
     add(Command.Pause, "παύση")
@@ -52,7 +61,7 @@ private val phrases: Map<String, Command> =
     words("θέλω βοήθεια", "χρειάζομαι βοήθεια").associateWith { Command.Help } +
         words("άνοιξε αναπάντητες", "άνοιξε τις αναπάντητες").associateWith { Command.MissedCalls } +
         words("άνοιξε ειδοποιήσεις", "άνοιξε τις ειδοποιήσεις").associateWith { Command.Notifications } +
-        words("τι ώρα είναι").associateWith { Command.Time } +
+        words("τι ώρα είναι", "τι ημέρα είναι", "τι μέρα είναι", "τι ημέρα είναι σήμερα", "τι μέρα είναι σήμερα").associateWith { Command.Time } +
         words("κεντρικό μενού").associateWith { Command.Menu } +
         words("άνοιξε βοηθό", "άνοιξε τον βοηθό", "άνοιξε το βοηθό", "άνοιξε βοηθώ").associateWith { Command.OpenAssistant } +
         words("άνοιξε τηλεόραση", "άνοιξε την τηλεόραση", "άνοιξε τη τηλεόραση").associateWith { Command.Tv } +
@@ -103,5 +112,7 @@ fun parse(text: String): Command {
     var name = tokens.drop(1)
     if (name.firstOrNull() == phoneWord) name = name.drop(1)
     if (name.firstOrNull() in articles) name = name.drop(1)
-    return if (name.isEmpty()) Command.Unknown(text) else Command.Call(name.joinToString(" "))
+    if (name.isEmpty()) return Command.Unknown(text)
+    val who = name.joinToString(" ")
+    return fixed[who] as? Command.Emergency ?: Command.Call(who)
 }

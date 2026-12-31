@@ -41,12 +41,14 @@ sealed interface Effect {
 
 const val NOT_DONE = "Η κλήση δεν έγινε."
 
+const val HELP_WAIT_MS = 4000L // to say stop before a help call
+
 private const val STATION_TRIES = 3
 private const val REMOTE_ASK = "Εάν χρειάζεται να επαναλάβω τον αριθμό σύνδεσης, πες επανάληψη, " +
     "αλλιώς περιμένω να μου πεις σύνδεση, για να την αποδεχτώ."
 private const val REMOTE_WAITS = 6 // listening windows left silent, or talk not meant for APA
-private const val REMOTE_LATER = "Όταν έρθει το αίτημα, πατήστε δύο φορές και πείτε σύνδεση."
-private const val NO_REQUEST = "Δεν μπόρεσα να αποδεχτώ σύνδεση. Πείτε σύνδεση για νέα προσπάθεια."
+private const val REMOTE_LATER = "Όταν έρθει το αίτημα, πάτα δύο φορές και πες σύνδεση."
+private const val NO_REQUEST = "Δεν μπόρεσα να αποδεχτώ σύνδεση. Πες σύνδεση για νέα προσπάθεια."
 
 private val numberWords = listOf("ένα", "δύο", "τρία") // the choices parse() understands
 
@@ -60,23 +62,39 @@ private val NOTE_WORDS = listOf(
 private fun confirmQuestion(c: Contact): String {
     val note = '#' in c.displayName || plain(c.displayName).split(" ").any { it in NOTE_WORDS }
     val number = if (note) " Προσοχή, ίσως δεν είναι τηλέφωνο. Ο αριθμός είναι: ${spaceDigits(c.phoneNumber)}." else ""
-    return "Να καλέσω: ${c.displayName};$number Πείτε ναι ή όχι."
+    return "Να καλέσω: ${c.displayName};$number Πες ναι ή όχι."
+}
+
+// Words that may come with the spoken type: "στο κινητό", "το σπίτι".
+private val TYPE_FILLERS = listOf("στο", "στον", "στη", "στην", "το", "τον", "τη", "την", "τηλέφωνο").map(::plain).toSet()
+
+private val ORDINALS = listOf("πρώτο", "δεύτερο", "τρίτο", "τέταρτο", "πέμπτο", "έκτο")
+
+// Each number as it is said: its type, and which one when a type comes twice.
+private fun spokenTypes(numbers: List<PhoneNumber>): List<String> = numbers.mapIndexed { i, n ->
+    if (numbers.count { it.label == n.label } == 1) return@mapIndexed n.label
+    val nth = numbers.take(i).count { it.label == n.label }
+    // shortcut: past six of one type the last digits are said instead
+    "${ORDINALS.getOrNull(nth) ?: spaceDigits(n.number.takeLast(4))} ${n.label}"
 }
 
 private sealed interface State {
     data object Idle : State
     // A question waiting for an answer; it is repeated once.
     sealed class Pending(val question: String) : State { var repeated = false }
-    class Command : Pending("Δεν σας άκουσα. Πείτε ξανά.")
+    class Command : Pending("Δεν σε άκουσα. Πες το ξανά.")
     // help: an offer of the next helper. rest: helpers still to offer after this call.
     class Confirm(val c: Contact, val rest: List<Contact> = emptyList(), val help: Boolean = false) :
         Pending(confirmQuestion(c))
     class Choose(val all: List<Contact>) : Pending(
-        "Ποιον να καλέσω; " + all.indices.joinToString(" ") { "Πείτε ${numberWords[it]} για: ${all[it].displayName}." }
+        "Ποιον να καλέσω; " + all.indices.joinToString(" ") { "Πες ${numberWords[it]} για: ${all[it].displayName}." }
     )
-    class Incoming(who: Caller) : Pending("Σας καλεί: ${spokenCaller(who)}. Να απαντήσω;")
+    class ChooseNumber(val c: Contact) : Pending(
+        "Σε ποιον αριθμό να καλέσω: ${c.displayName}; " + spokenTypes(c.numbers).joinToString(" ") { "$it;" }
+    )
+    class Incoming(who: Caller) : Pending("Σε καλεί: ${spokenCaller(who)}. Να απαντήσω;")
     class Station : Pending("Πες μου ποιον σταθμό να επιλέξω.")
-    class Remote : Pending("Πείτε επανάληψη ή σύνδεση.") { var waits = 0 }
+    class Remote : Pending("Πες επανάληψη ή σύνδεση.") { var waits = 0 }
     // Not a question: anything but stop or no dials, silence included.
     class HelpCountdown(val helpers: List<Contact>) : State { var failures = 0 }
 }
@@ -141,7 +159,7 @@ class Dialog(
         if (helpAction !is Effect.Dial) return emptyList<Effect>().also { dialDropped() }
         keepHelper()
         helpAction = Effect.Answer
-        return listOf(Effect.Say("Χτυπάει το τηλέφωνο. Απαντώ, για να σας ακούσουν."), Effect.Answer)
+        return listOf(Effect.Say("Χτυπάει το τηλέφωνο. Απαντώ, για να σε ακούσουν."), Effect.Answer)
     }
 
     private fun keepHelper() {
@@ -202,7 +220,7 @@ class Dialog(
         is Event.StationMissing -> {
             val missed = "Δεν βρήκα τον σταθμό ${e.name} στα αγαπημένα."
             if (state != State.Idle) emptyList()
-            else if (++stationMisses < STATION_TRIES) ask(State.Station(), "$missed Πείτε ξανά τον σταθμό.")
+            else if (++stationMisses < STATION_TRIES) ask(State.Station(), "$missed Πες ξανά τον σταθμό.")
             else end(missed)
         }
         // SMS text is only ever spoken, never parsed.
@@ -233,11 +251,15 @@ class Dialog(
         }
         // A ringing call is left ringing: the Dial step answers it.
         if (said == Command.Help && state !is State.HelpCountdown) return startHelp()
+        // Not over a ring question or a running help countdown.
+        if (said is Command.Emergency && state !is State.Incoming && state !is State.HelpCountdown) {
+            return startEmergency(said.service)
+        }
         return when (val s = state) {
             State.Idle -> emptyList()
             is State.Command -> when (said) {
                 null -> repeat(s)
-                is Command.Unknown -> repeat(s, "Αυτό δεν μπορώ να το κάνω ακόμη. Πείτε ξανά.")
+                is Command.Unknown -> repeat(s, "Αυτό δεν μπορώ να το κάνω ακόμη. Πες κάτι άλλο.")
                 Command.No -> end("Ακυρώθηκε.")
                 else -> command(said)
             }
@@ -249,7 +271,26 @@ class Dialog(
             is State.Choose -> {
                 val chosen = (said as? Command.Choice)?.let { s.all.getOrNull(it.index) }
                 when {
-                    chosen != null -> ask(State.Confirm(chosen))
+                    chosen != null -> confirmCall(chosen)
+                    said == Command.No -> end("Ακυρώθηκε.")
+                    else -> repeat(s)
+                }
+            }
+            is State.ChooseNumber -> {
+                val numbers = s.c.numbers
+                val index = (said as? Command.Unknown)?.let { u ->
+                    var type = plain(u.text).split(" ").filterNot { it in TYPE_FILLERS }.joinToString(" ")
+                    if (type == plain("δουλειά")) type = plain("εργασία")
+                    // Two of a type and no "first" or "second": ask again, never guess.
+                    spokenTypes(numbers).indices.singleOrNull { plain(spokenTypes(numbers)[it]) == type }
+                }
+                val number = index?.let { numbers.getOrNull(it) }
+                when {
+                    number != null -> ask(State.Confirm(s.c.copy(
+                        displayName = "${s.c.displayName}, ${spokenTypes(numbers)[index]}",
+                        phoneNumber = number.number,
+                        numbers = emptyList(),
+                    )))
                     said == Command.No -> end("Ακυρώθηκε.")
                     else -> repeat(s)
                 }
@@ -283,9 +324,9 @@ class Dialog(
     // One more try. A second failure cancels: the helper is not called on a stop that could not be heard.
     private fun helpListenFailed(s: State.HelpCountdown): List<Effect> {
         if (s.failures++ == 0) {
-            return listOf(Effect.Say("Δεν σας άκουσα. Πείτε σταμάτα για ακύρωση."), Effect.Listen(3000))
+            return listOf(Effect.Say("Δεν σε άκουσα. Πες σταμάτα για ακύρωση."), Effect.Listen(HELP_WAIT_MS))
         }
-        return end("Δεν μπόρεσα να σας ακούσω. Η κλήση ακυρώθηκε.") + askRinging()
+        return end("Δεν μπόρεσα να σε ακούσω. Η κλήση ακυρώθηκε.") + askRinging()
     }
 
     private fun startHelp(): List<Effect> {
@@ -294,9 +335,18 @@ class Dialog(
         val first = all.firstOrNull() ?: return end("Δεν έχει οριστεί επαφή βοήθειας.") + askRinging()
         state = State.HelpCountdown(all)
         return listOf(
-            Effect.Say("Καλώ ${first.displayName} σε τρία δευτερόλεπτα. Πείτε σταμάτα για ακύρωση."),
-            Effect.Listen(3000),
+            Effect.Say("Κατάλαβα πως θες να καλέσω βοήθεια. Θα καλέσω: ${first.displayName}.\n" +
+                    "Αν έγινε κατά λάθος, πες σταμάτα μετά το «Ακούω».\n" +
+                    "Έχεις τέσσερα δευτερόλεπτα, αλλιώς θα πραγματοποιήσω την κλήση."),
+            Effect.Listen(HELP_WAIT_MS),
         )
+    }
+
+    private fun startEmergency(s: Service): List<Effect> {
+        helpRest = emptyList()
+        // Unreadable contacts must not stop an emergency call.
+        val saved = runCatching { book.named(s.contactName) }.getOrNull()
+        return ask(State.Confirm(saved ?: contact(s.contactName, s.number)))
     }
 
     private fun askRinging(): List<Effect> = ringing?.let { ask(State.Incoming(it)) }.orEmpty()
@@ -312,13 +362,13 @@ class Dialog(
     private fun command(said: Command): List<Effect> = when (said) {
         is Command.Call -> reading("τις επαφές") {
             when (val m = book.find(said.name)) {
-                is Match.One -> ask(State.Confirm(m.c))
+                is Match.One -> confirmCall(m.c)
                 // shortcut: AVA returns only the best three namesakes, add paging if the user has more
-                is Match.Several -> ask(State.Choose(m.all.take(numberWords.size)))
+                is Match.Several -> ask(State.Choose(m.all.take(3)))
                 Match.None -> end("Δεν βρήκα αυτή την επαφή.")
             }
         }
-        Command.Time -> end("Η ώρα είναι ${spokenClock(now())}.")
+        Command.Time -> now().let { end("Σήμερα είναι ${spokenDay(it)}. Η ώρα είναι ${spokenClock(it)}.") }
         // Listens again at once, so a command can follow without waking APA.
         Command.Menu -> {
             state = State.Command()
@@ -346,6 +396,10 @@ class Dialog(
         else -> end("Αυτό δεν μπορώ να το κάνω ακόμη.")
     }
 
+    // Only for a call the user asked for by name: help and emergency calls never ask which number.
+    private fun confirmCall(c: Contact): List<Effect> =
+        ask(if (c.numbers.size > 1) State.ChooseNumber(c) else State.Confirm(c))
+
     // A list that could not be read must never sound like an empty one.
     private fun reading(what: String, block: () -> List<Effect>): List<Effect> = try {
         block()
@@ -358,10 +412,10 @@ class Dialog(
     // Reads only the calls not read before; the newest one read is remembered.
     private fun readMissed(): List<Effect> {
         val all = missed()
-        if (all.isEmpty()) return end("Δεν έχετε αναπάντητες κλήσεις.")
+        if (all.isEmpty()) return end("Δεν έχεις αναπάντητες κλήσεις.")
         val seen = seenUntil()
         val calls = all.filter { it.date > seen }
-        if (calls.isEmpty()) return end("Δεν έχετε νέες αναπάντητες κλήσεις.")
+        if (calls.isEmpty()) return end("Δεν έχεις νέες αναπάντητες κλήσεις.")
         markSeen(all.maxOf { it.date })
         state = State.Idle
         // sms: they are already marked as read, so one that is cut off must be said later.
@@ -370,7 +424,7 @@ class Dialog(
 
     private fun readNotices(): List<Effect> {
         val all = notices()
-        if (all.isEmpty()) return end("Δεν έχετε ειδοποιήσεις.")
+        if (all.isEmpty()) return end("Δεν έχεις ειδοποιήσεις.")
         state = State.Idle
         return all.map { Effect.Say("Ειδοποίηση από ${it.app}: ${spokenSms(it.text)}") }
     }

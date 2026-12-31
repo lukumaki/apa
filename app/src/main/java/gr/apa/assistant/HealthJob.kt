@@ -21,7 +21,7 @@ class HealthJob : JobService() {
     companion object {
         private var speaker: Voice? = null
 
-        // The service is about to listen: its microphone must not hear "ζητήστε βοήθεια".
+        // The service is about to listen: its microphone must not hear "ζήτα βοήθεια".
         fun hush() {
             speaker?.stop()
         }

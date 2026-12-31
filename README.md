@@ -4,7 +4,7 @@ An Android accessibility app that lets **blind, partially-sighted and elderly Gr
 
 Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, which **sends the recorded audio to Google**. APA includes no speech model of its own and downloads none. When there is no network it asks the recognizer to work offline, which depends on what the device has installed; on the test emulator voice commands did not work without a network.
 
-> **Status: version 1.4.3.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) the setup screen and a spoken Greek command (`τι ώρα είναι`) have been tried; calls, SMS, TV and remote help have not. Do not rely on it for emergencies without testing it on your own device first.
+> **Status: source is version 1.5; the latest downloadable APK may be older.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) version 1.5 has been tried, including remote help. Do not rely on it for emergencies without testing it on your own device first.
 
 ## Download and Install
 
@@ -17,6 +17,8 @@ Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, 
 - **Fuzzy Contact Matching** - copes with distorted transcriptions of names through phonetic normalization and weighted scoring
 - **Voice Calling** - always asks for a «ναι» before dialling, offers up to three choices when names are close, and says so if the call never starts
 - **Incoming Calls** - announces who is calling and answers or rejects by voice
+- **Several Numbers** - if a contact has more than one, APA asks which by type (κινητό, σπίτι, εργασία, άλλο), adding πρώτο or δεύτερο when a type comes twice
+- **Emergency Services** - police, fire and ambulance by name, after a «ναι»
 - **Family Help Call** - a spoken countdown, then a call to the chosen helper
 - **Read SMS** - new messages are read aloud; long numbers and codes digit by digit, links replaced by the word «σύνδεσμος»
 - **Read Missed Calls and Notifications** - the last 5 of each, on request
@@ -37,11 +39,13 @@ Press power twice, wait for «Ακούω», then say:
 | `κάλεσε [όνομα]` / `τηλεφώνησε [όνομα]` | Find the contact and ask before calling |
 | `ναι` (`εντάξει`) / `όχι` (`άκυρο`) | Answer APA's questions, or answer or reject an incoming call |
 | `ένα` / `δύο` / `τρία` | Choose between close contact matches |
+| `κινητό` / `σπίτι` / `εργασία` / `άλλο` (`πρώτο κινητό`) | Choose which of a contact's numbers to call |
+| `αστυνομία` / `φωτιά` (`πυροσβεστική`) / `ασθενοφόρο` | Ask, then call that service (your contact of that name, else 100, 199, 166). The screen must not be locked |
 | `βοήθεια` / `θέλω βοήθεια` / `χρειάζομαι βοήθεια` | Call a family helper after a countdown |
 | `άνοιξε αναπάντητες` | Read out recent missed calls |
 | `άνοιξε ειδοποιήσεις` | Read out recent notifications |
 | `κεντρικό μενού` | Read out the main commands, with pauses, then listen for one |
-| `τι ώρα είναι` | Say the time |
+| `τι ώρα είναι` / `τι μέρα είναι (σήμερα)` | Say the day, date and time |
 | `άνοιξε βοηθό` | Start Gemini Live |
 | `άνοιξε τηλεόραση`, then a station name | Open the TV app on «Αγαπημένα» and play that station |
 | `παύση` / `συνέχισε` | Pause or continue TV or video |

@@ -41,7 +41,7 @@ private const val TV_SHOW = "Εμφάν." // starts the label of the button that
 private const val OWN_ID = "$REMOTE:id/own_addr"
 private const val NO_ID = "Δεν μπόρεσα να διαβάσω τον αριθμό σύνδεσης."
 private const val SYSTEM_UI = "com.android.systemui"
-private const val MAYBE_CONNECTED = "Δέχτηκα το αίτημα σύνδεσης. Ρωτήστε αν σας βλέπουν."
+private const val MAYBE_CONNECTED = "Δέχτηκα το αίτημα σύνδεσης. Ρώτα αν σε βλέπουν."
 private const val ACCEPT_TRIES = 60 // at WATCH_MS: the helper has half a minute to send the request
 private const val MAX_SCROLLS = 15
 private const val BACK_AFTER = 5 // looks without the favourites tab
@@ -259,6 +259,23 @@ class ApaService : AccessibilityService() {
         else if (risk != null && ok?.isEnabled == true) click(ok)
         else if (byId("$REMOTE:id/dialog_accept_title_text") != null && click(ok)) requestAccepted = true
         return false
+    }
+
+    // Pressed only while the dialer shows exactly the number that was confirmed.
+    // shortcut: the ids of Google's Phone app; add the tablet's dialer if it is another one.
+    private fun pressDialerCall(digits: String) = onScreen(
+        step = step@{
+            val dialer = phone.dialer() ?: return@step false
+            val root = rootOf(setOf(dialer)) ?: return@step false
+            fun byId(id: String) = root.findAccessibilityNodeInfosByViewId("$dialer:id/$id").firstOrNull()
+            if (byId("digits")?.text?.filter { it.isDigit() }?.toString() != digits) return@step false
+            byId("dialpad_voice_call_button")?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+        },
+        // DialWatch then says that the call was not made.
+        failed = { Log.w(TAG, "Cannot press the dialer's call button") },
+    ) {
+        Dlog.i(TAG, "Dialer call button pressed")
+        watch.dialled(SystemClock.elapsedRealtime()) // the time to start counts from here
     }
 
     private fun pressLiveButton(): Boolean {
@@ -569,6 +586,9 @@ class ApaService : AccessibilityService() {
     private fun perform(action: Effect): String? {
         pendingAction = null
         dialog.actionRun()
+        val emergency = (action as? Effect.Dial)?.let { dialDigits(it.number) }?.takeIf(phone::isEmergency)
+        // Before the dialer opens: one that opens on a sleeping screen places an empty number.
+        if (emergency != null) phone.wakeScreen()
         val done = when (action) {
             is Effect.Dial -> phase() != Phase.Ringing && phone.dial(action.number) // never over a ring
             // Checked against the real state: on an active call, reject would hang it up.
@@ -581,6 +601,7 @@ class ApaService : AccessibilityService() {
             if (done) {
                 watch.dialled(SystemClock.elapsedRealtime())
                 watchCall()
+                emergency?.let(::pressDialerCall)
             }
         } else if (action == Effect.Answer && done) {
             watch.drop() // the user is in the answered call

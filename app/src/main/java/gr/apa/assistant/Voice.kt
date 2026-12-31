@@ -16,6 +16,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import gr.apa.assistant.core.HELP_WAIT_MS
 import gr.apa.assistant.core.Event
 import gr.apa.assistant.core.TtsRetry
 import gr.apa.assistant.core.speechParts
@@ -168,8 +169,8 @@ class Voice(private val context: Context) {
             }
             finished = true
             release()
-            // An early failure must not cut the 3 second help countdown short.
-            val wait = if (text != null) 0 else begun + minOf(timeoutMs, 3000) - SystemClock.uptimeMillis()
+            // An early failure must not cut the help countdown short.
+            val wait = if (text != null) 0 else begun + minOf(timeoutMs, HELP_WAIT_MS) - SystemClock.uptimeMillis()
             val event = when {
                 failed -> Event.ListenFailed
                 text == null -> Event.HeardNothing

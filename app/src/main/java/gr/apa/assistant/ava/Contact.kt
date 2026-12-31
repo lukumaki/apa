@@ -14,5 +14,6 @@ data class Contact(
     val phoneNumber: String,
     val normalizedName: String,
     val routing: String = "",
-    val phoneticVariants: List<String> = emptyList()
+    val phoneticVariants: List<String> = emptyList(),
+    val numbers: List<gr.apa.assistant.core.PhoneNumber> = emptyList(), // all of them; phoneNumber is the default one
 )

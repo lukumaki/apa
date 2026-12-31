@@ -24,7 +24,7 @@ class DialogExtraTest {
         repeat(2) {
             d.on(Heard("meg"))
             assertEquals(
-                listOf(Effect.Say("Δεν βρήκα τον σταθμό meg στα αγαπημένα. Πείτε ξανά τον σταθμό."), Effect.Listen()),
+                listOf(Effect.Say("Δεν βρήκα τον σταθμό meg στα αγαπημένα. Πες ξανά τον σταθμό."), Effect.Listen()),
                 d.on(Event.StationMissing("meg")),
             )
         }
@@ -51,14 +51,14 @@ class DialogExtraTest {
         assertEquals(Effect.AcceptRemote, d.on(Heard("σύνδεση")).last())
         assertEquals(Effect.Listen(), d.on(Event.NoRequest).last())
         repeat(5) { d.on(Event.HeardNothing) }
-        assertEquals(listOf<Effect>(Effect.Say("Όταν έρθει το αίτημα, πατήστε δύο φορές και πείτε σύνδεση.")), d.on(Event.HeardNothing))
+        assertEquals(listOf<Effect>(Effect.Say("Όταν έρθει το αίτημα, πάτα δύο φορές και πες σύνδεση.")), d.on(Event.HeardNothing))
         d.on(Woke)
         assertEquals(Effect.AcceptRemote, d.on(Heard("σύνδεση")).last())
     }
 
     @Test fun saysWhenThereAreNoNotifications() {
         d.on(Woke)
-        assertEquals(listOf<Effect>(Effect.Say("Δεν έχετε ειδοποιήσεις.")), d.on(Heard("άνοιξε ειδοποιήσεις")))
+        assertEquals(listOf<Effect>(Effect.Say("Δεν έχεις ειδοποιήσεις.")), d.on(Heard("άνοιξε ειδοποιήσεις")))
     }
 
     @Test fun repeatMeansNothingWithoutRemoteHelp() {
@@ -67,13 +67,18 @@ class DialogExtraTest {
     }
 
     @Test fun remoteNumberIsSaidByGroups() {
-        assertEquals("Ο αριθμός σύνδεσης είναι: 1, 2 3 4, 5 6 7, 8 9 0.", spokenRemoteId("1 234 567 890"))
+        assertEquals("Ο αριθμός σύνδεσης είναι: ένα, δύο τρία τέσσερα, πέντε έξι επτά, οκτώ εννέα μηδέν.", spokenRemoteId("1 234 567 890"))
         assertEquals(null, spokenRemoteId("name@ad"))
+    }
+
+    @Test fun dayQuestionsAskForTheTimeToo() {
+        for (q in listOf("τι ημέρα είναι", "τι μέρα είναι", "τι μέρα είναι σήμερα", "τι ημέρα είναι σήμερα"))
+            assertEquals(q, Command.Time, parse(q))
     }
 
     @Test fun tellsTheTime() {
         d.on(Woke)
-        assertEquals(listOf<Effect>(Effect.Say("Η ώρα είναι 09:05.")), d.on(Heard("Τι ώρα είναι;")))
+        assertEquals(listOf<Effect>(Effect.Say("Σήμερα είναι Σάββατο, 5 Δεκεμβρίου. Η ώρα είναι 09:05.")), d.on(Heard("Τι ώρα είναι;")))
     }
 
     @Test fun opensTheAssistantAfterSayingSo() {

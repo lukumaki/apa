@@ -2,7 +2,7 @@ package gr.apa.assistant.core
 
 import gr.apa.assistant.ava.Contact
 
-const val APA_OFF = "Ο βοηθός είναι κλειστός. Ζητήστε βοήθεια."
+const val APA_OFF = "Ο βοηθός είναι κλειστός. Ζήτα βοήθεια."
 
 // One help contact: the person to call when help is needed.
 const val HELPER_SLOTS = 1
