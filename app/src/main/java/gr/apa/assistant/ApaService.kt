@@ -215,6 +215,32 @@ class ApaService : AccessibilityService() {
         return false
     }
 
+    // All favourites, top to bottom. The list may be left scrolled, so it goes back to the top first.
+    private fun readStations(done: (List<String>) -> Unit) {
+        val names = linkedSetOf<String>()
+        var scrolls = 0
+        var up = true
+        val read = { done(names.toList()) }
+        onScreen(
+            step = step@{
+                val root = rootOf(setOf(TV)) ?: return@step false
+                val list = root.findAccessibilityNodeInfosByViewId(TV_LIST).firstOrNull() ?: return@step false
+                if (!up) names += stations(root).mapNotNull { it.text?.toString()?.ifBlank { null } }
+                val direction = if (up) AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                val end = !list.performAction(direction) || ++scrolls >= MAX_SCROLLS
+                if (up && end) {
+                    up = false
+                    scrolls = 0
+                    return@step false
+                }
+                !up && end
+            },
+            failed = read,
+            tries = 2 * MAX_SCROLLS + UI_TRIES,
+            done = read,
+        )
+    }
+
     private fun playStation(name: String) {
         var scrolls = 0
         var up = true // first back to the top of the list
@@ -558,7 +584,12 @@ class ApaService : AccessibilityService() {
                 if (!phone.openTv()) return failed()
                 backs = 0
                 misses = 0
-                onScreen(::showFavourites, failed) { next() }
+                onScreen(::showFavourites, failed) {
+                    readStations { names ->
+                        if (names.isEmpty()) next()
+                        else voice.say(names.joinToString(", ", "Οι σταθμοί είναι: ", "."), next)
+                    }
+                }
             }
             is Effect.PlayStation -> {
                 chain = emptyList()

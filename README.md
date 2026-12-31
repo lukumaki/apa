@@ -69,7 +69,7 @@ If APA hears nothing, or something it does not understand, it asks once more and
 
 **The help call is different**, because it must work without a conversation: APA announces whom it will call, gives **3 seconds** to say `σταμάτα` or `όχι`, and then dials. Silence means dial. If another call is ringing at that moment, APA answers it so the user can be heard.
 
-**TV:** APA always opens the app on its **Favourites** list («Αγαπημένα»), asks «Πες μου ποιον σταθμό να επιλέξω.», and looks for the station in that list only. It does not read the list aloud. A station it cannot find is asked again, up to 3 times.
+**TV:** APA always opens the app on its **Favourites** list («Αγαπημένα»), asks «Πες μου ποιον σταθμό να επιλέξω.», and looks for the station in that list only. It reads the station names aloud first. A station it cannot find is asked again, up to 3 times.
 
 **Remote help:** APA reads the AnyDesk number, then waits for `επανάληψη` or `σύνδεση`, so the user can talk with the helper in the meantime. After `σύνδεση` it waits up to **30 seconds** for the request and presses through AnyDesk's and Android's confirmation windows.
 
