@@ -67,7 +67,7 @@ Anything that opens something starts with `άνοιξε`.
 
 If APA hears nothing, or something it does not understand, it asks once more and then cancels.
 
-**The help call is different**, because it must work without a conversation: APA announces whom it will call, gives **3 seconds** to say `σταμάτα` or `όχι`, and then dials. Silence means dial. If another call is ringing at that moment, APA answers it so the user can be heard.
+**The help call is different**, because it must work without a conversation: APA announces whom it will call, gives **4 seconds** to say `σταμάτα` or `όχι`, and then dials. Silence means dial. If another call is ringing at that moment, APA answers it so the user can be heard.
 
 **TV:** APA always opens the app on its **Favourites** list («Αγαπημένα»), asks «Πες μου ποιον σταθμό να επιλέξω.», and looks for the station in that list only. It reads the station names aloud first. A station it cannot find is asked again, up to 3 times.
 
