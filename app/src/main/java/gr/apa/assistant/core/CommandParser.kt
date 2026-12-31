@@ -114,5 +114,5 @@ fun parse(text: String): Command {
     if (name.firstOrNull() in articles) name = name.drop(1)
     if (name.isEmpty()) return Command.Unknown(text)
     val who = name.joinToString(" ")
-    return fixed[who] as? Command.Emergency ?: Command.Call(who)
+    return fixed[who]?.takeIf { it is Command.Emergency || it == Command.Help } ?: Command.Call(who)
 }

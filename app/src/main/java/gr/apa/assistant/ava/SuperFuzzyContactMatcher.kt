@@ -8,13 +8,6 @@ import kotlin.math.min
 
 /**
  * Multi-layered fuzzy contact matcher for rough Greek speech transcriptions
- *
- * NOW WITH:
- * - Unified phonetic normalization (ει→ι, οι→ι, αι→ε, η→ι, υ→ι, ω→ο, γγ→γκ)
- * - Improved intent boundary detection (finds ισι/ισε pattern in first 6 chars)
- * - Flashlight and Radio intent detection
- * - Multi-word fallback (2+ words = CALL by default)
- * - Token-level length factor (penalizes tiny tokens matching huge contact names)
  */
 object SuperFuzzyContactMatcher {
     private const val TAG = "FuzzyMatcher"
@@ -25,9 +18,6 @@ object SuperFuzzyContactMatcher {
     // Minimum gap between best and second-best match (prevents ambiguity)
     private const val MIN_CONFIDENCE_GAP = 0.10
 
-    // Threshold for fuzzy intent detection (lowered from 0.7 to catch more garbling)
-    private const val INTENT_SIMILARITY_THRESHOLD = 0.6
-
     // Greek accent removal map
     private val accentMap = mapOf(
         'ά' to 'α', 'έ' to 'ε', 'ή' to 'η', 'ί' to 'ι', 'ό' to 'ο',
@@ -35,50 +25,6 @@ object SuperFuzzyContactMatcher {
         'Ά' to 'Α', 'Έ' to 'Ε', 'Ή' to 'Η', 'Ί' to 'Ι', 'Ό' to 'Ο',
         'Ύ' to 'Υ', 'Ώ' to 'Ω', 'Ϊ' to 'Ι', 'Ϋ' to 'Υ'
     )
-
-    /**
-     * Call intent patterns - trimmed since normalization + boundary detection handles most cases
-     * These catch patterns that don't contain the ισι/ισε boundary
-     */
-    private val callIntentPatterns = listOf(
-        // Main normalized forms (κλισι caught by boundary detection)
-        "καλεσε", "καλεστε",
-        "παρε", "παρτε",
-        "τιλεφονισε", "τιλεφονο",
-        "καλο", "call", "καλ"
-    )
-
-    /**
-     * Flashlight intent patterns (normalized forms)
-     */
-    private val flashlightIntentPatterns = listOf(
-        "φακος", "φακο"
-    )
-
-    /**
-     * Radio intent patterns (normalized forms)
-     */
-    private val radioIntentPatterns = listOf(
-        "ραδιοφονο", "ραδιοφονα", "ραδιοφωνο", "ραβιο", "πραβιω φονο",
-        "ραδιο", "ραβιο φωνο", "radio"
-    )
-
-    /**
-     * Missed calls intent patterns (normalized forms)
-     */
-    private val missedCallsIntentPatterns = listOf(
-        "αναπαντητες", "αναπαντητη", "αναπαντητα", "αναπαντητο"
-    )
-
-    /**
-     * Intent types the matcher can recognize
-     */
-    enum class Intent {
-        CALL,
-        FLASHLIGHT,
-        RADIO,
-        MISSED_CALLS
-    }
 
     /**
      * Result of a contact matching attempt with detailed breakdown
@@ -98,18 +44,9 @@ object SuperFuzzyContactMatcher {
     fun getLastAmbiguousCandidates(): List<MatchResult>? = lastAmbiguousCandidates
 
     /**
-     * Clear stored ambiguous candidates
-     */
-    fun clearAmbiguousCandidates() {
-        lastAmbiguousCandidates = null
-    }
-
-    /**
      * Find the best matching contact for a transcription
-     *
-     * NOTE: Only processes CALL intents. Other intents should be handled in RecordingService.
      */
-    fun findBestMatch(transcription: String, contacts: List<Contact>): MatchResult? {
+    fun findBestMatch(name: String, contacts: List<Contact>): MatchResult? {
         // Clear previous ambiguous candidates
         lastAmbiguousCandidates = null
 
@@ -119,31 +56,13 @@ object SuperFuzzyContactMatcher {
         }
 
         Dlog.d(TAG, "=== MATCHING START ===")
-        Dlog.d(TAG, "Raw transcription: '$transcription'")
+        Dlog.d(TAG, "Spoken name: '$name'")
         Dlog.d(TAG, "Total contacts: ${contacts.size}")
 
-        // Step 1: Clean transcription (removes ��, normalizes phonetically)
-        val cleaned = cleanTranscription(transcription)
-        Dlog.d(TAG, "After cleaning: '$cleaned'")
-
-        // Step 2: Detect intent and strip command
-        val (intent, stripped) = detectAndStripIntent(cleaned)
-
-        if (intent == null) {
-            Log.w(TAG, "No intent detected - aborting match")
-            return null
-        }
-
-        if (intent != Intent.CALL) {
-            Dlog.w(TAG, "Non-CALL intent detected: $intent - aborting contact match")
-            return null
-        }
-
-        Dlog.d(TAG, "Intent detected: $intent")
-        Dlog.d(TAG, "After intent stripping: '$stripped'")
-
+        // Step 1: normalise the spoken name the same way as the contacts
+        val stripped = cleanTranscription(name)
         if (stripped.isBlank()) {
-            Log.w(TAG, "No contact name after intent stripping")
+            Log.w(TAG, "No contact name to match")
             return null
         }
 
@@ -211,209 +130,6 @@ object SuperFuzzyContactMatcher {
         Dlog.d(TAG, "=== MATCHING END ===")
 
         return best
-    }
-
-    // --- INTENT DETECTION ---
-
-    /**
-     * Detect intent and strip command words
-     *
-     * Strategy (in order):
-     * 1. Check single-word special commands (flashlight, radio)
-     * 2. Try boundary detection for CALL (look for ισι/ισε pattern in first 6 chars)
-     * 3. Try fuzzy pattern matching for call commands
-     * 4. Multi-word fallback: 2+ words = CALL (strip first word)
-     *
-     * Returns: Pair(Intent?, cleanedText)
-     */
-    fun detectAndStripIntent(text: String): Pair<Intent?, String> {
-        val tokens = text.split(" ").filter { it.isNotEmpty() }
-
-        if (tokens.isEmpty()) {
-            return Pair(null, text)
-        }
-
-        // STEP 1: Check for single-word special commands (flashlight, radio)
-        if (tokens.size == 1) {
-            val word = tokens[0]
-
-            // Check flashlight patterns
-            val isFlashlight = flashlightIntentPatterns.any { pattern ->
-                similarity(word, pattern) >= INTENT_SIMILARITY_THRESHOLD
-            }
-            if (isFlashlight) {
-                Dlog.d(TAG, "Flashlight intent detected: '$word'")
-                return Pair(Intent.FLASHLIGHT, "")
-            }
-
-            // Check radio patterns
-            val isRadio = radioIntentPatterns.any { pattern ->
-                similarity(word, pattern) >= INTENT_SIMILARITY_THRESHOLD
-            }
-            if (isRadio) {
-                Dlog.d(TAG, "Radio intent detected: '$word'")
-                return Pair(Intent.RADIO, "")
-            }
-
-            // Check missed calls patterns
-            val isMissedCalls = missedCallsIntentPatterns.any { pattern ->
-                similarity(word, pattern) >= INTENT_SIMILARITY_THRESHOLD
-            }
-            if (isMissedCalls) {
-                Dlog.d(TAG, "Missed calls intent detected: '$word'")
-                return Pair(Intent.MISSED_CALLS, "")
-            }
-
-            // STEP 1b: Try boundary detection for single merged word (e.g., "κλισιξα")
-            val boundaryResult = tryBoundaryDetection(text)
-            if (boundaryResult != null) {
-                Dlog.d(TAG, "Call intent detected via boundary in single word: '$text'")
-                return boundaryResult
-            }
-
-            // Single word with no special command = reject
-            Dlog.d(TAG, "Single word with no recognized intent")
-            return Pair(null, text)
-        }
-
-        // STEP 2: Try boundary detection for CALL (handles merged/garbled κλήση)
-        val boundaryResult = tryBoundaryDetection(text)
-        if (boundaryResult != null) {
-            Dlog.d(TAG, "Call intent detected via boundary detection")
-            return boundaryResult
-        }
-
-        // STEP 3: Try pattern matching for CALL commands (multi-word)
-
-        // Check first token
-        val firstToken = tokens[0]
-        val firstMatch = callIntentPatterns.any { pattern ->
-            similarity(firstToken, pattern) >= INTENT_SIMILARITY_THRESHOLD
-        }
-
-        if (firstMatch) {
-            Dlog.d(TAG, "Call intent detected in first token: '$firstToken'")
-            val remaining = tokens.drop(1).joinToString(" ")
-            return Pair(Intent.CALL, remaining)
-        }
-
-        // Check first two tokens combined
-        if (tokens.size >= 2) {
-            val firstTwo = tokens[0] + tokens[1]
-            val combinedMatch = callIntentPatterns.any { pattern ->
-                similarity(firstTwo, pattern) >= INTENT_SIMILARITY_THRESHOLD
-            }
-
-            if (combinedMatch) {
-                Dlog.d(TAG, "Call intent detected in first two tokens: '$firstTwo'")
-                val remaining = tokens.drop(2).joinToString(" ")
-                return Pair(Intent.CALL, remaining)
-            }
-        }
-        // Check combined tokens for radio (handles "ραβιο φωνο")
-        val combined = tokens.joinToString("")
-        val isCombinedRadio = radioIntentPatterns.any { pattern ->
-            similarity(combined, pattern) >= INTENT_SIMILARITY_THRESHOLD
-        }
-        if (isCombinedRadio) {
-            Dlog.d(TAG, "Radio intent detected in combined tokens: '$combined'")
-            return Pair(Intent.RADIO, "")
-        }
-
-        // Check combined tokens for missed calls (handles "ανα παντητες")
-        val isCombinedMissedCalls = missedCallsIntentPatterns.any { pattern ->
-            similarity(combined, pattern) >= INTENT_SIMILARITY_THRESHOLD
-        }
-        if (isCombinedMissedCalls) {
-            Dlog.d(TAG, "Missed calls intent detected in combined tokens: '$combined'")
-            return Pair(Intent.MISSED_CALLS, "")
-        }
-
-        // STEP 4: Multi-word fallback (assume CALL if 2+ words but no pattern match)
-        if (tokens.size >= 2) {
-            Dlog.d(TAG, "No pattern match, but 2+ words - assuming CALL intent, stripping '${tokens[0]}'")
-            val remaining = tokens.drop(1).joinToString(" ")
-            return Pair(Intent.CALL, remaining)
-        }
-
-        Dlog.d(TAG, "No intent detected")
-        return Pair(null, text)
-    }
-
-    /**
-     * Try to detect CALL intent via boundary detection
-     * 
-     * Looks for ισι, ισε, or ισαι pattern within first 6 characters (ignoring spaces)
-     * Returns the remaining text after the pattern as the contact name
-     */
-    private fun tryBoundaryDetection(text: String): Pair<Intent, String>? {
-        // Build a mapping from no-space index to original index
-        val noSpaceToOriginal = mutableListOf<Int>()
-        for ((idx, char) in text.withIndex()) {
-            if (char != ' ') {
-                noSpaceToOriginal.add(idx)
-            }
-        }
-        
-        val noSpaceText = text.replace(" ", "")
-        
-        if (noSpaceText.length < 3) return null
-        
-        // Only look in first 6 characters (without spaces)
-        val searchArea = noSpaceText.take(6)
-        
-        // Look for ισαι first (4 chars, more specific)
-        val isaiIdx = searchArea.indexOf("ισαι")
-        if (isaiIdx != -1) {
-            // Cut after ισαι (4 chars)
-            val cutAfterNoSpace = isaiIdx + 4
-            if (cutAfterNoSpace <= noSpaceToOriginal.size) {
-                val cutAfterOriginal = if (cutAfterNoSpace < noSpaceToOriginal.size) {
-                    noSpaceToOriginal[cutAfterNoSpace]
-                } else {
-                    text.length
-                }
-                val remaining = text.substring(cutAfterOriginal).trim()
-                Dlog.d(TAG, "Boundary detection: found 'ισαι' at $isaiIdx, remaining: '$remaining'")
-                return Pair(Intent.CALL, remaining)
-            }
-        }
-        
-        // Look for ισι (3 chars)
-        val isiIdx = searchArea.indexOf("ισι")
-        if (isiIdx != -1) {
-            // Cut after ισι (3 chars)
-            val cutAfterNoSpace = isiIdx + 3
-            if (cutAfterNoSpace <= noSpaceToOriginal.size) {
-                val cutAfterOriginal = if (cutAfterNoSpace < noSpaceToOriginal.size) {
-                    noSpaceToOriginal[cutAfterNoSpace]
-                } else {
-                    text.length
-                }
-                val remaining = text.substring(cutAfterOriginal).trim()
-                Dlog.d(TAG, "Boundary detection: found 'ισι' at $isiIdx, remaining: '$remaining'")
-                return Pair(Intent.CALL, remaining)
-            }
-        }
-        
-        // Look for ισε (3 chars) - from αι→ε normalization
-        val iseIdx = searchArea.indexOf("ισε")
-        if (iseIdx != -1) {
-            // Cut after ισε (3 chars)
-            val cutAfterNoSpace = iseIdx + 3
-            if (cutAfterNoSpace <= noSpaceToOriginal.size) {
-                val cutAfterOriginal = if (cutAfterNoSpace < noSpaceToOriginal.size) {
-                    noSpaceToOriginal[cutAfterNoSpace]
-                } else {
-                    text.length
-                }
-                val remaining = text.substring(cutAfterOriginal).trim()
-                Dlog.d(TAG, "Boundary detection: found 'ισε' at $iseIdx, remaining: '$remaining'")
-                return Pair(Intent.CALL, remaining)
-            }
-        }
-        
-        return null
     }
 
     // --- CLEANING / NORMALIZATION ---
@@ -647,26 +363,10 @@ object SuperFuzzyContactMatcher {
 
     /**
      * Similarity score using Levenshtein distance
-     * 
-     * Note: phoneticSimplify removed since normalization now happens in cleanTranscription()
      */
     private fun similarity(a: String, b: String): Double {
         return levenshteinSimilarity(a, b)
     }
-
-    /*
-     * COMMENTED OUT - phoneticSimplify logic moved to cleanTranscription()
-     * Keeping for reference in case we need phonetic-only matching later
-     *
-     * private fun phoneticSimplify(s: String): String = s
-     *     .replace("γγ", "γκ")
-     *     .replace("ω", "ο")
-     *     .replace("η", "ι")
-     *     .replace("υ", "ι")
-     *     .replace("ει", "ι")
-     *     .replace("οι", "ι")
-     *     .replace("αι", "ε")
-     */
 
     /**
      * Calculate Levenshtein similarity (1.0 = identical, 0.0 = completely different)

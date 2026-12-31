@@ -4,7 +4,7 @@ An Android accessibility app that lets **blind, partially-sighted and elderly Gr
 
 Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, which **sends the recorded audio to Google**. APA includes no speech model of its own and downloads none. When there is no network it asks the recognizer to work offline, which depends on what the device has installed; on the test emulator voice commands did not work without a network.
 
-> **Status: source is version 1.5; the latest downloadable APK may be older.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) version 1.5 has been tried, including remote help. Do not rely on it for emergencies without testing it on your own device first.
+> **Status: source is version 1.6; the latest downloadable APK may be older.** Developed on an Android 14 emulator. On a physical tablet (Teclast P50) version 1.5 has been tried, including remote help; 1.6 has had its TV controls tried there. Do not rely on it for emergencies without testing it on your own device first.
 
 ## Download and Install
 
@@ -21,7 +21,7 @@ Speech recognition uses the device's **built-in recognizer (Google, `el-GR`)**, 
 - **Emergency Services** - police, fire and ambulance by name, after a «ναι»
 - **Family Help Call** - a spoken countdown, then a call to the chosen helper
 - **Read SMS** - new messages are read aloud; long numbers and codes digit by digit, links replaced by the word «σύνδεσμος»
-- **Read Missed Calls and Notifications** - the last 5 of each, on request
+- **Read Missed Calls and Notifications** - on request: every new missed call, grouped by caller, and the last 5 notifications
 - **TV** - opens the TV app on its **Favourites** list («Αγαπημένα») and plays a station from it by name
 - **Assistant** - opens Gemini and starts Gemini Live
 - **Pause, Resume and Stop** - for TV and video, with `σταμάτα` always leading back to the home screen
@@ -41,7 +41,7 @@ Press power twice, wait for «Ακούω», then say:
 | `ένα` / `δύο` / `τρία` | Choose between close contact matches |
 | `κινητό` / `σπίτι` / `εργασία` / `άλλο` (`πρώτο κινητό`) | Choose which of a contact's numbers to call |
 | `αστυνομία` / `φωτιά` (`πυροσβεστική`) / `ασθενοφόρο` | Ask, then call that service (your contact of that name, else 100, 199, 166). The screen must not be locked |
-| `βοήθεια` / `θέλω βοήθεια` / `χρειάζομαι βοήθεια` | Call a family helper after a countdown |
+| `βοήθεια` / `θέλω βοήθεια` / `χρειάζομαι βοήθεια` / `κάλεσε βοήθεια` | Call a family helper after a countdown |
 | `άνοιξε αναπάντητες` | Read out recent missed calls |
 | `άνοιξε ειδοποιήσεις` | Read out recent notifications |
 | `κεντρικό μενού` | Read out the main commands, with pauses, then listen for one |
@@ -59,7 +59,7 @@ Anything that opens something starts with `άνοιξε`.
 
 1. The user presses the power button twice, so the screen turns on (the accessibility button works too). A call or an SMS lighting the screen does not start APA
 2. APA pauses whatever is playing and says **«Ακούω»**
-3. APA listens for about **8 seconds**
+3. APA listens for about **8 seconds**. A message that was cut off is read again after this exchange, not before it
 4. User says e.g. **«κάλεσε Γιώργο»**
 5. Google's recognizer transcribes it
 6. The fuzzy matcher finds the contact, or APA asks the user to choose between close matches

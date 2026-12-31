@@ -194,7 +194,7 @@ class Dialog(
             ringing?.let { ask(State.Incoming(it)) } ?: run {
                 helpRest = emptyList()
                 state = State.Command()
-                takeSms() + Effect.Listen()
+                listOf(Effect.Listen()) // listen first: held messages follow the exchange
             }
         }
         is Event.Heard -> answer(parse(e.text))
@@ -419,7 +419,11 @@ class Dialog(
         markSeen(all.maxOf { it.date })
         state = State.Idle
         // sms: they are already marked as read, so one that is cut off must be said later.
-        return calls.map { Effect.Say("Αναπάντητη κλήση από: ${spokenCaller(it.who)}, ${it.time}.", sms = true) }
+        // Once per caller, so one who rang often cannot hide the others.
+        return calls.groupBy { it.who.number }.values.map { own ->
+            val times = if (own.size > 1) ", ${own.size} φορές" else ""
+            Effect.Say("Αναπάντητη κλήση από: ${spokenCaller(own[0].who)}, ${own[0].time}$times.", sms = true)
+        }
     }
 
     private fun readNotices(): List<Effect> {

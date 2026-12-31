@@ -137,7 +137,7 @@ class MainActivity : Activity() {
             internet = network.getNetworkCapabilities(network.activeNetwork)
                 ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
             volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 10 >= audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 3,
-            helper = phone.helperNumber(0) != null,
+            helper = phone.helperNumber(0)?.let(::dialDigits) != null,
             sim = getSystemService(TelephonyManager::class.java).simState == TelephonyManager.SIM_STATE_READY,
             airplaneOff = global(Settings.Global.AIRPLANE_MODE_ON)?.let { it != "1" },
             cameraGestureOff = secure(CAMERA_GESTURE)?.let { it == "1" },
@@ -365,6 +365,7 @@ class MainActivity : Activity() {
                 ?.use { if (it.moveToFirst()) it.getString(0) else null }
         }.getOrNull()
         if (number.isNullOrBlank()) return toast("Δεν διαβάστηκε αριθμός.")
+        if (dialDigits(number) == null) return toast("Ο αριθμός έχει χαρακτήρες που δεν καλούνται. Διορθώστε τον στις επαφές.")
         phone.setHelperNumber(0, number)
         render()
     }

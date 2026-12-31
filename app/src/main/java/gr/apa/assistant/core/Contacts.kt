@@ -56,7 +56,7 @@ class ContactBook(private val load: () -> List<Contact>) {
             }
             return Match.None
         }
-        SuperFuzzyContactMatcher.findBestMatch("κληση $name", contacts)?.let { return Match.One(it.contact) }
+        SuperFuzzyContactMatcher.findBestMatch(name, contacts)?.let { return Match.One(it.contact) }
         // AVA's list is sorted best first and also holds unrelated names.
         val candidates = SuperFuzzyContactMatcher.getLastAmbiguousCandidates().orEmpty()
         val best = candidates.firstOrNull()?.confidence ?: return Match.None

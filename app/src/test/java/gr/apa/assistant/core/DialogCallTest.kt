@@ -116,6 +116,14 @@ class DialogCallTest {
         assertEquals("Δεν έχεις νέες αναπάντητες κλήσεις.", said(second))
     }
 
+    @Test fun aCallerWhoRangOftenDoesNotHideTheOthers() {
+        val often = (1..6).map { Missed(Caller(null, "2"), "11:2$it", 2000L + it) }.reversed()
+        val m = dialog(often + Missed(Caller(null, "1"), "10:15", 1000L))
+        m.on(Woke); val fx = m.on(Heard("άνοιξε αναπάντητες"))
+        assertEquals(2, fx.size)
+        assertTrue(said(fx).contains("11:26, 6 φορές") && said(fx).contains("10:15"))
+    }
+
     @Test fun unknownSpeechIsAskedAgainOnce() {
         val unknown = Heard("άνοιξε το youtube")
         for (second in listOf(unknown, HeardNothing)) {

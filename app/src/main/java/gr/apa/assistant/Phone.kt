@@ -28,7 +28,7 @@ import gr.apa.assistant.core.helperContacts
 import gr.apa.assistant.core.spokenTime
 import java.time.ZonedDateTime
 
-private const val MAX_MISSED = 5
+private const val MAX_MISSED = 50 // shortcut: older missed calls are never read; raise if 50 can pile up unread
 private const val PREFS = "apa"
 const val GEMINI = "com.google.android.apps.bard"
 const val TV = "gr.greektv.app"

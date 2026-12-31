@@ -75,8 +75,8 @@ class DialogIncomingTest {
 
     @Test fun smsReadOnWakeAfterFailedDial() {
         confirmMaria(); d.on(sms); d.on(Heard("ναι"))
-        assertEquals(listOf(smsSaid, Effect.Listen()), d.on(Woke))
-        assertEquals("Ακυρώθηκε.", said(d.on(Heard("όχι"))))
+        assertEquals(listOf<Effect>(Effect.Listen()), d.on(Woke))
+        assertEquals(listOf(Say("Ακυρώθηκε."), smsSaid), d.on(Heard("όχι")))
         assertEquals(listOf<Effect>(smsSaid), d.on(sms)) // no longer in a call
     }
 
@@ -346,14 +346,11 @@ class DialogIncomingTest {
         assertTrue(Effect.Answer in d.on(Heard("ναι")))
     }
 
-    @Test fun cutOffSmsIsSpokenAgain() {
+    @Test fun wakeListensFirstAndTheCutOffSmsFollowsTheExchange() {
         val first = d.on(sms)
         d.hold(first) // a wake cancelled the speech
-        assertEquals(listOf(smsSaid, Effect.Listen()), d.on(Woke))
-        d.hold(listOf(smsSaid))
-        assertTrue(d.release().isEmpty()) // a question is open
-        assertEquals(listOf(Say("Ακυρώθηκε."), smsSaid), d.on(Heard("όχι")))
-        assertTrue(d.release().isEmpty())
+        assertEquals(listOf<Effect>(Effect.Listen()), d.on(Woke))
+        assertEquals(listOf(Say("Σταμάτησα."), Effect.StopMedia, smsSaid), d.on(Heard("σταμάτα")))
     }
 
     @Test fun heldSmsKeepsItsPlace() {

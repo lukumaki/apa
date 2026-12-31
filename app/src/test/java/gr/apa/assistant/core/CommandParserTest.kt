@@ -14,6 +14,7 @@ class CommandParserTest {
         assertEquals(Command.RemoteHelp, parse("άνοιξε απομακρυσμένη βοήθεια"))
         assertEquals(Command.Call("γιωργο"), parse("τηλεφώνησε στον Γιώργο"))
         assertEquals(Command.Help, parse("Βοήθεια"))
+        assertEquals(Command.Help, parse("Κάλεσε βοήθεια"))
         assertEquals(Command.Stop, parse("σταμάτα"))
         assertEquals(Command.MissedCalls, parse("άνοιξε αναπάντητες")); assertEquals(Command.Notifications, parse("Άνοιξε ειδοποιήσεις"))
         assertTrue(parse("αναπάντητες") is Command.Unknown)
